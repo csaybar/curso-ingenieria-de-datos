@@ -1306,9 +1306,32 @@ Ojo: «Mb» (megabits) no es «MB» (megabytes): 100 Mb/s son 12,5 MB/s.
   </aside>
 </section>
 
+<section class="slide" data-title="Como una llamada">
+  <h2 class="title">Antes de pedir datos, hay que saludar</h2>
+  <svg class="cs-svg" viewBox="0 0 1664 540" role="img" aria-label="Tres viñetas, como una llamada por teléfono. Uno, TCP: el programa dice aló y el servidor contesta. Dos, TLS: el programa pregunta si de verdad es Amazon y el servidor muestra su certificado y propone hablar en clave. Tres, HTTP: recién ahora el programa pide los bytes y el servidor los manda. Cada viñeta es una ida y vuelta de 150 milisegundos">
+    <g class="fragment" data-step="1"><rect x="0" y="0" width="528" height="540" style="fill:var(--soft)"/><text class="svg-lbl" x="28" y="52" style="font-size:32px">1 · TCP</text><text x="28" y="88" style="font:400 22px var(--f-text);fill:var(--muted)">marcar y que contesten</text><rect x="28" y="140" width="130" height="84" rx="6" style="fill:var(--navy)"/><rect x="36" y="148" width="114" height="68" style="fill:#2D3E50"/><path d="M16 232 H170 L158 244 H28 Z" style="fill:var(--navy)"/><text x="93" y="276" text-anchor="middle" style="font:400 20px var(--f-text);fill:var(--muted)">tu programa</text><rect x="180" y="126" width="326" height="66" rx="18" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:3"/><path d="M182 156 L162 170 L182 180" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:3"/><text x="202" y="168" style="font:600 24px var(--f-text);fill:var(--accent-text)">¿Aló? ¿Me escuchas?</text><rect x="384" y="320" width="118" height="32" rx="3" style="fill:#FFFFFF;stroke:var(--ink);stroke-width:3"/><circle cx="402" cy="336" r="5" style="fill:var(--blue)"/><path d="M424 336 H484" style="stroke:var(--line);stroke-width:4"/><rect x="384" y="356" width="118" height="32" rx="3" style="fill:#FFFFFF;stroke:var(--ink);stroke-width:3"/><circle cx="402" cy="372" r="5" style="fill:var(--blue)"/><path d="M424 372 H484" style="stroke:var(--line);stroke-width:4"/><rect x="384" y="392" width="118" height="32" rx="3" style="fill:#FFFFFF;stroke:var(--ink);stroke-width:3"/><circle cx="402" cy="408" r="5" style="fill:var(--blue)"/><path d="M424 408 H484" style="stroke:var(--line);stroke-width:4"/><text x="443" y="460" text-anchor="middle" style="font:400 20px var(--f-text);fill:var(--muted)">el servidor</text><rect x="22" y="318" width="340" height="66" rx="18" style="fill:var(--blue-soft);stroke:var(--blue);stroke-width:3"/><path d="M360 344 L380 358 L360 368" style="fill:var(--blue-soft);stroke:var(--blue);stroke-width:3"/><text x="44" y="360" style="font:600 24px var(--f-text);fill:var(--blue)">Aló, te escucho.</text><path d="M28 488 H500" style="stroke:var(--line);stroke-width:2"/><text x="28" y="524" style="font:700 24px var(--f-text);fill:var(--ink)">1 ida y vuelta · 150 ms</text></g>
+    <g class="fragment" data-step="2"><rect x="568" y="0" width="528" height="540" style="fill:var(--soft)"/><text class="svg-lbl" x="596" y="52" style="font-size:32px">2 · TLS</text><text x="596" y="88" style="font:400 22px var(--f-text);fill:var(--muted)">hablar en clave</text><rect x="596" y="140" width="130" height="84" rx="6" style="fill:var(--navy)"/><rect x="604" y="148" width="114" height="68" style="fill:#2D3E50"/><path d="M584 232 H738 L726 244 H596 Z" style="fill:var(--navy)"/><text x="661" y="276" text-anchor="middle" style="font:400 20px var(--f-text);fill:var(--muted)">tu programa</text><rect x="748" y="126" width="326" height="98" rx="18" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:3"/><path d="M750 156 L730 170 L750 180" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:3"/><text x="770" y="168" style="font:600 24px var(--f-text);fill:var(--accent-text)">¿Eres Amazon de</text><text x="770" y="200" style="font:600 24px var(--f-text);fill:var(--accent-text)">verdad?</text><rect x="952" y="320" width="118" height="32" rx="3" style="fill:#FFFFFF;stroke:var(--ink);stroke-width:3"/><circle cx="970" cy="336" r="5" style="fill:var(--blue)"/><path d="M992 336 H1052" style="stroke:var(--line);stroke-width:4"/><rect x="952" y="356" width="118" height="32" rx="3" style="fill:#FFFFFF;stroke:var(--ink);stroke-width:3"/><circle cx="970" cy="372" r="5" style="fill:var(--blue)"/><path d="M992 372 H1052" style="stroke:var(--line);stroke-width:4"/><rect x="952" y="392" width="118" height="32" rx="3" style="fill:#FFFFFF;stroke:var(--ink);stroke-width:3"/><circle cx="970" cy="408" r="5" style="fill:var(--blue)"/><path d="M992 408 H1052" style="stroke:var(--line);stroke-width:4"/><text x="1011" y="460" text-anchor="middle" style="font:400 20px var(--f-text);fill:var(--muted)">el servidor</text><rect x="590" y="318" width="340" height="98" rx="18" style="fill:var(--blue-soft);stroke:var(--blue);stroke-width:3"/><path d="M928 344 L948 358 L928 368" style="fill:var(--blue-soft);stroke:var(--blue);stroke-width:3"/><text x="612" y="360" style="font:600 24px var(--f-text);fill:var(--blue)">Sí, mira mi certificado.</text><text x="612" y="392" style="font:600 24px var(--f-text);fill:var(--blue)">Hablemos en clave.</text><path d="M596 488 H1068" style="stroke:var(--line);stroke-width:2"/><text x="596" y="524" style="font:700 24px var(--f-text);fill:var(--ink)">1 ida y vuelta · 150 ms</text></g>
+    <g class="fragment" data-step="3"><rect x="1136" y="0" width="528" height="540" style="fill:var(--soft)"/><text class="svg-lbl" x="1164" y="52" style="font-size:32px">3 · HTTP</text><text x="1164" y="88" style="font:400 22px var(--f-text);fill:var(--muted)">recién ahora, la pregunta</text><rect x="1164" y="140" width="130" height="84" rx="6" style="fill:var(--navy)"/><rect x="1172" y="148" width="114" height="68" style="fill:#2D3E50"/><path d="M1152 232 H1306 L1294 244 H1164 Z" style="fill:var(--navy)"/><text x="1229" y="276" text-anchor="middle" style="font:400 20px var(--f-text);fill:var(--muted)">tu programa</text><rect x="1316" y="126" width="326" height="98" rx="18" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:3"/><path d="M1318 156 L1298 170 L1318 180" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:3"/><text x="1338" y="168" style="font:600 24px var(--f-text);fill:var(--accent-text)">Dame los bytes</text><text x="1338" y="200" style="font:600 24px var(--f-text);fill:var(--accent-text)">1 048 576 a 1 114 111.</text><rect x="1520" y="320" width="118" height="32" rx="3" style="fill:#FFFFFF;stroke:var(--ink);stroke-width:3"/><circle cx="1538" cy="336" r="5" style="fill:var(--blue)"/><path d="M1560 336 H1620" style="stroke:var(--line);stroke-width:4"/><rect x="1520" y="356" width="118" height="32" rx="3" style="fill:#FFFFFF;stroke:var(--ink);stroke-width:3"/><circle cx="1538" cy="372" r="5" style="fill:var(--blue)"/><path d="M1560 372 H1620" style="stroke:var(--line);stroke-width:4"/><rect x="1520" y="392" width="118" height="32" rx="3" style="fill:#FFFFFF;stroke:var(--ink);stroke-width:3"/><circle cx="1538" cy="408" r="5" style="fill:var(--blue)"/><path d="M1560 408 H1620" style="stroke:var(--line);stroke-width:4"/><text x="1579" y="460" text-anchor="middle" style="font:400 20px var(--f-text);fill:var(--muted)">el servidor</text><rect x="1158" y="318" width="340" height="66" rx="18" style="fill:var(--blue-soft);stroke:var(--blue);stroke-width:3"/><path d="M1496 344 L1516 358 L1496 368" style="fill:var(--blue-soft);stroke:var(--blue);stroke-width:3"/><text x="1180" y="360" style="font:600 24px var(--f-text);fill:var(--blue)">Ahí van 64 KB.</text><path d="M1164 488 H1636" style="stroke:var(--line);stroke-width:2"/><text x="1164" y="524" style="font:700 24px var(--f-text);fill:var(--ink)">1 ida y vuelta · 150 ms</text></g>
+  </svg>
+  <p class="fragment" data-step="4" style="margin-top:26px">Dos de las tres idas y vueltas son <b>solo para saludar</b>. Si cuelgas, la próxima vez hay que saludar otra vez.</p>
+  <div class="foot"></div>
+  <aside class="notes">
+Cuatro clics, una viñeta por clic. Es una llamada por teléfono desde Chachapoyas a un servidor en Oregón; cada viñeta cuesta una ida y vuelta, 150 ms.
+
+Clic 1, TCP: marcar y esperar que contesten. El programa dice «¿aló?» y el servidor «te escucho». Todavía no se pidió nada: solo se abrió la línea.
+
+Clic 2, TLS: antes de dar datos, el cliente quiere saber que habla con Amazon y no con un impostor, y nadie en el medio debe poder escuchar. El servidor muestra su certificado (como un DNI firmado por una autoridad) y acuerdan una clave para hablar cifrado. Es la «s» de https.
+
+Clic 3, HTTP: recién ahora va la pregunta de verdad, el GET con Range, y vuelven los 64 KB.
+
+Clic 4: de 450 ms, 300 fueron saludos. Si después de cada pregunta cuelgas, la próxima llamada vuelve a pagar los saludos. Si te quedas en línea, la siguiente pregunta cuesta solo 150 ms. En la slide siguiente, lo mismo con el detalle de cada mensaje.
+  </aside>
+</section>
+
+
 <section class="slide" data-title="El handshake">
   <h2 class="title">La primera petición paga tres idas y vueltas</h2>
-  <p class="lead">Antes del primer byte, el cliente y el servidor tienen que presentarse: el handshake.</p>
+  <p class="lead">La misma llamada, mensaje por mensaje. Los saludos se llaman handshake.</p>
   <svg class="cs-svg" viewBox="0 0 1664 520" role="img" aria-label="Diagrama de idas y vueltas entre cliente y servidor. Primero TCP: el cliente pregunta si pueden hablar y el servidor dice que sí. Después TLS: acuerdan las claves para cifrar. Recién después HTTP: el cliente pide los bytes y el servidor los manda. Son tres idas y vueltas, 450 milisegundos con 150 milisegundos cada una">
     <defs>
       <marker id="hs-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L10 5 L0 10 Z" style="fill:var(--accent)"/></marker>
@@ -1524,6 +1547,31 @@ Esto se llama coalescing (juntar lecturas). GDAL también lo hace en una sola le
   </aside>
 </section>
 
+<section class="slide" data-title="Ejemplo: 1 000 parches">
+  <h2 class="title">Ejemplo: 1 000 parches, desde Chachapoyas</h2>
+  <p class="lead">Parches Sentinel-2 de ~256&nbsp;KB. Internet de 100 Mb/s, 150 ms hasta Oregón.</p>
+  <div class="fragment race">
+    <div class="race-row pc-race"><p>Conexión nueva cada vez</p><div class="race-track"><div class="race-fill hot" style="--t:6s"></div></div><p class="race-time" style="--t:6s">~8 min</p></div>
+    <div class="race-row pc-race"><p>Una conexión, de a uno</p><div class="race-track"><div class="race-fill" style="--t:2.2s"></div></div><p class="race-time" style="--t:2.2s">~3 min</p></div>
+    <div class="race-row pc-race"><p>64 a la vez, reusando</p><div class="race-track"><div class="race-fill" style="--t:.27s;background:var(--blue)"></div></div><p class="race-time" style="--t:.27s">~21 s</p></div>
+  </div>
+  <p class="fragment" style="margin-top:40px">Los mismos 256 MB por el mismo internet. <b>Solo cambia cómo pregunta el cliente.</b></p>
+  <p class="fragment" style="margin-top:12px">Con 21 s ya manda el ancho de banda: la red va llena, que es lo que queremos.</p>
+  <div class="foot"></div>
+  <aside class="notes">
+Tres clics. La animación va unas 80 veces más rápida que el tiempo real.
+
+Las cuentas: cada parche son ~256 KB; a 100 Mb/s (12,5 MB/s) bajarlo tarda ~20 ms.
+- Conexión nueva cada vez: 1 000 × (450 ms de saludos y pregunta + 20 ms) ≈ 470 s, casi 8 minutos.
+- Una sola conexión, de a uno: 1 000 × (150 + 20 ms) ≈ 170 s, casi 3 minutos. Solo por no colgar.
+- 64 a la vez sobre conexiones abiertas: los 256 MB pasan a 12,5 MB/s en ~20 s, más un handshake al principio: ~21 s.
+
+De 8 minutos a 21 segundos sin cambiar el internet ni los datos. Es lo que hace karu, y lo que intenta un DataLoader con muchos workers.
+
+Ojo: en 21 s el límite ya es el ancho de banda. Para ir más rápido hay que bajar menos bytes (mejor compresión, solo las bandas necesarias) o estar más cerca de los datos.
+  </aside>
+</section>
+
 <section class="slide" data-title="karu">
   <h2 class="title">karu: un cliente para leer pedazos de la nube</h2>
   <div class="term-row fragment"><p class="term">Qué es</p><p class="term-d">Una biblioteca en C++ que lee rangos de bytes de cualquier lado.<span>Disco local, HTTPS, S3, GCS, Azure, Hugging Face y Source Cooperative.</span></p></div>
@@ -1623,32 +1671,62 @@ Los precios son de lista y aproximados (los saqué de las páginas de precios y 
   </aside>
 </section>
 
-<section class="slide" data-title="Ejemplo: 1 TB y 50 épocas">
-  <h2 class="title">Un ejemplo: entrenar 50 épocas con 1 TB de imágenes</h2>
-  <p class="lead">Guardar el dataset en S3 cuesta ~$23 al mes. La diferencia está en dónde lo lees.</p>
+<section class="slide" data-title="Ejemplo: Sentinel-2 del Perú">
+  <h2 class="title">Ejemplo: Sentinel-2 para todo el Perú</h2>
+  <p class="lead">~150 escenas de 100 × 100 km cubren el Perú. Cada una pesa ~1,3&nbsp;GB (L2A, 12 bandas).</p>
   <table class="tbl">
-    <tr><th>Dónde entrenas</th><th class="num">Datos que salen</th><th class="num">Costo de salida</th></tr>
-    <tr class="fragment" data-step="1"><td>GPU en la misma región que el bucket</td><td class="num">0</td><td class="num" style="color:var(--blue);font-weight:700">$0</td></tr>
-    <tr class="fragment" data-step="2"><td>Lo bajas una vez a tu laboratorio y entrenas ahí</td><td class="num">1 TB</td><td class="num">~$80</td></tr>
-    <tr class="fragment" data-step="3"><td>Tu laboratorio lee de la nube en cada época</td><td class="num">50 TB</td><td class="num hl">~$4 300</td></tr>
+    <tr><th></th><th class="num">Escenas</th><th class="num">Tamaño</th><th class="num">Bajarlo a Chachapoyas, 100 Mb/s</th></tr>
+    <tr class="fragment" data-step="1"><td class="strong">Un mosaico: una fecha</td><td class="num">150</td><td class="num">~190 GB</td><td class="num">~4 horas</td></tr>
+    <tr class="fragment" data-step="2"><td class="strong">Un año: una fecha cada 5 días</td><td class="num">~11 000</td><td class="num">~14 TB</td><td class="num hl">~13 días</td></tr>
   </table>
-  <p class="fragment" data-step="4" style="margin-top:34px">Y si lees en pedazos de 64 KB: <b>16 millones de GET por época, ~$6</b>. En 50 épocas, ~$300 solo en peticiones.</p>
-  <p class="fragment" data-step="5" style="margin-top:12px">Juntar pedazos cercanos no solo es más rápido: <b>también es más barato</b>.</p>
+  <p class="fragment" data-step="3" style="margin-top:36px">Un año del Perú <b>no cabe en tu laptop</b> y tarda dos semanas en bajar. Pero una GPU en Oregón lo lee <b>en horas</b>.</p>
+  <p class="fragment" data-step="4" style="margin-top:12px">Por eso los datos se quedan en la nube y <b>el cómputo va hacia los datos</b>.</p>
   <div class="foot"></div>
   <aside class="notes">
-Cinco clics. Precios de S3.
+Cuatro clics. Números aproximados pero con datos reales.
 
-Clic 1: la GPU vive en la misma región que los datos: la salida es gratis. Por eso los datasets grandes se entrenan en la nube, al lado de los datos.
+El tamaño: medí hoy una escena L2A del bucket sentinel-cogs. Sus 12 bandas más la máscara de nubes (SCL) suman 1,28 GB. Con todos los extras (TCI, vapor de agua, aerosoles) llega a 1,7 GB.
 
-Clic 2: bajar el dataset una vez a tu laboratorio: 1 TB a $0,09 (menos los 100 GB gratis) son ~$80. Después entrenas local las veces que quieras.
+Cuántas escenas: el Perú tiene ~1,29 millones de km². Cada tesela Sentinel-2 cubre 100 × 100 km = 10 000 km². Son ~130 teselas, ~150 contando bordes y solapes.
 
-Clic 3: el error caro: leer de la nube desde fuera en cada época. 50 TB de salida: los primeros 10 TB a $0,09 y los siguientes 40 a $0,085, ~$4 300. Es el mismo dataset que ya pagaste por bajar en la fila anterior.
+Clic 1, un mosaico (una fecha para todo el país): 150 × 1,28 GB ≈ 190 GB. A 100 Mb/s (12,5 MB/s), ~4 horas.
 
-Clic 4: las peticiones. 1 TB en pedazos de 64 KB son ~16 millones de GET. A $0,0004 cada mil, ~$6 por época, también dentro de la región. 50 épocas, ~$300.
+Clic 2, un año: Sentinel-2 pasa cada ~5 días, 73 fechas al año. 150 × 73 ≈ 11 000 escenas, ~14 TB. A 100 Mb/s, ~13 días bajando sin parar. Con 1 Gb/s, ~1,3 días.
 
-Clic 5: juntar pedazos cercanos (lo que hace karu) baja el número de peticiones: si se juntan de a 16, son 1 millón de GET en vez de 16. Menos espera y menos factura. Pedazos más grandes en el formato (la clase que viene) ayudan igual.
+Clic 3: una máquina en Oregón, al lado del bucket, lee a varios GB/s con muchas peticiones a la vez: el año entero en horas.
+
+Clic 4: la regla moderna: no traer los datos a la computadora, sino llevar la computadora a los datos. La slide siguiente: cuánto cuesta cada opción.
   </aside>
 </section>
+
+<section class="slide" data-title="¿Cuánto cuesta un año del Perú?">
+  <h2 class="title">¿Cuánto cuesta un año del Perú en tu propio bucket?</h2>
+  <p class="lead">Los 14 TB del ejemplo anterior, guardados en S3 en Oregón.</p>
+  <div class="pipe-row"><div><p class="pipe-name">Guardarlo</p><p class="pipe-sub">cada mes</p></div><div><div class="pipe-bar slow" style="width:9px;--i:0"></div></div><p class="pipe-val">~$320</p></div>
+  <div class="pipe-row"><div><p class="pipe-name">Leerlo desde Oregón</p><p class="pipe-sub">GPU en la misma región</p></div><div><div class="pipe-bar" style="width:2px;--i:1"></div></div><p class="pipe-val" style="color:var(--blue)">$0</p></div>
+  <div class="pipe-row"><div><p class="pipe-name">Bajarlo una vez</p><p class="pipe-sub">a Chachapoyas</p></div><div><div class="pipe-bar" style="width:34px;--i:2"></div></div><p class="pipe-val">~$1 200</p></div>
+  <div class="pipe-row"><div><p class="pipe-name">50 épocas leyendo</p><p class="pipe-sub">desde Chachapoyas</p></div><div><div class="pipe-bar hot" style="width:1060px;--i:3"></div></div><p class="pipe-val" style="color:var(--accent-text)">~$39 000</p></div>
+  <p class="fragment" style="margin-top:40px">Y cada GET se cobra: en pedazos de 64 KB son <b>210 millones de GET, ~$85</b> cada vez que lo recorres, <b>aunque estés en la región</b>.</p>
+  <p class="fragment" style="margin-top:12px">Juntar pedazos cercanos no solo es más rápido: <b>también es más barato</b>.</p>
+  <div class="foot"></div>
+  <aside class="notes">
+Las barras crecen solas, a escala real; dos clics al final. Precios de lista de S3, noviembre de 2026.
+
+- Guardar 14 TB: 14 000 GB × $0,023 ≈ $320 al mes.
+- Leerlo desde una GPU en Oregón: $0 de salida, lo leas una vez o cien.
+- Bajarlo una vez a Chachapoyas: 14 TB de egress. Los primeros 10 TB a $0,09 y el resto a $0,085: ~$1 200.
+- Entrenar 50 épocas en el laboratorio leyendo cada vez de la nube: 700 TB de egress, ~$39 000. Es el error caro: pagas 50 veces por bajar el mismo dataset.
+
+La barra de $320 casi no se ve, y la de $0 no se ve: ese es el punto.
+
+Clic 1, las peticiones: 14 TB en pedazos de 64 KB son ~213 millones de GET. A $0,0004 cada mil, ~$85 por pasada, también dentro de la región.
+
+Clic 2: si karu junta los pedazos de a 16, son 13 millones de GET: ~$5. Menos espera y menos factura.
+
+Y recordar: con el bucket público sentinel-cogs, Amazon paga la salida (programa Open Data). Estos costos aparecen cuando los datos procesados son tuyos: tu dataset de entrenamiento, tus mosaicos, tus etiquetas.
+  </aside>
+</section>
+
 
 <section class="slide" data-title="Local frente a nube">
   <h2 class="title">Local frente a nube</h2>
