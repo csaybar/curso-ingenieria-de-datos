@@ -1306,6 +1306,103 @@ Ojo: «Mb» (megabits) no es «MB» (megabytes): 100 Mb/s son 12,5 MB/s.
   </aside>
 </section>
 
+<section class="slide" data-title="El handshake">
+  <h2 class="title">La primera petición paga tres idas y vueltas</h2>
+  <p class="lead">Antes del primer byte, el cliente y el servidor tienen que presentarse: el handshake.</p>
+  <svg class="cs-svg" viewBox="0 0 1664 520" role="img" aria-label="Diagrama de idas y vueltas entre cliente y servidor. Primero TCP: el cliente pregunta si pueden hablar y el servidor dice que sí. Después TLS: acuerdan las claves para cifrar. Recién después HTTP: el cliente pide los bytes y el servidor los manda. Son tres idas y vueltas, 450 milisegundos con 150 milisegundos cada una">
+    <defs>
+      <marker id="hs-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L10 5 L0 10 Z" style="fill:var(--accent)"/></marker>
+      <marker id="hs-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L10 5 L0 10 Z" style="fill:var(--blue)"/></marker>
+    </defs>
+    <text class="svg-lbl" x="420" y="30" text-anchor="middle" style="font-size:30px">Cliente</text>
+    <text class="svg-lbl" x="1160" y="30" text-anchor="middle" style="font-size:30px">Servidor</text>
+    <path d="M420 48 V510 M1160 48 V510" style="fill:none;stroke:var(--ink);stroke-width:3"/>
+    <text x="380" y="72" text-anchor="end" style="font:400 22px var(--f-text);fill:var(--muted)">0 ms</text>
+    <g class="fragment" data-step="1">
+      <path d="M420 66 L1156 118" style="fill:none;stroke:var(--accent);stroke-width:5" marker-end="url(#hs-a)"/>
+      <path d="M1160 136 L424 188" style="fill:none;stroke:var(--blue);stroke-width:5" marker-end="url(#hs-b)"/>
+      <text x="790" y="78" text-anchor="middle" style="font:600 22px var(--f-text);fill:var(--accent-text)">¿hablamos?</text>
+      <text x="790" y="196" text-anchor="middle" style="font:600 22px var(--f-text);fill:var(--blue)">sí, hablemos</text>
+      <text class="svg-lbl" x="1200" y="112" style="font-size:32px">1 · TCP</text>
+      <text x="1200" y="148" style="font:400 22px var(--f-text);fill:var(--muted)">abrir la conexión</text>
+      <text x="380" y="194" text-anchor="end" style="font:700 24px var(--f-text);fill:var(--ink)">150 ms</text>
+    </g>
+    <g class="fragment" data-step="2">
+      <path d="M420 216 L1156 268" style="fill:none;stroke:var(--accent);stroke-width:5" marker-end="url(#hs-a)"/>
+      <path d="M1160 286 L424 338" style="fill:none;stroke:var(--blue);stroke-width:5" marker-end="url(#hs-b)"/>
+      <text x="790" y="228" text-anchor="middle" style="font:600 22px var(--f-text);fill:var(--accent-text)">estas claves sé usar</text>
+      <text x="790" y="346" text-anchor="middle" style="font:600 22px var(--f-text);fill:var(--blue)">usemos esta, y aquí va mi certificado</text>
+      <text class="svg-lbl" x="1200" y="262" style="font-size:32px">2 · TLS</text>
+      <text x="1200" y="298" style="font:400 22px var(--f-text);fill:var(--muted)">acordar cómo cifrar (la «s» de https)</text>
+      <text x="380" y="344" text-anchor="end" style="font:700 24px var(--f-text);fill:var(--ink)">300 ms</text>
+    </g>
+    <g class="fragment" data-step="3">
+      <path d="M420 366 L1156 418" style="fill:none;stroke:var(--accent);stroke-width:5" marker-end="url(#hs-a)"/>
+      <path d="M1160 436 L424 488" style="fill:none;stroke:var(--blue);stroke-width:5" marker-end="url(#hs-b)"/>
+      <text x="790" y="378" text-anchor="middle" style="font:600 22px var(--f-text);fill:var(--accent-text)">GET con Range</text>
+      <text x="790" y="496" text-anchor="middle" style="font:600 22px var(--f-text);fill:var(--blue)">206 y los bytes</text>
+      <text class="svg-lbl" x="1200" y="412" style="font-size:32px">3 · HTTP</text>
+      <text x="1200" y="448" style="font:400 22px var(--f-text);fill:var(--muted)">recién ahora, los datos</text>
+      <text x="380" y="494" text-anchor="end" style="font:700 24px var(--f-text);fill:var(--accent-text)">450 ms</text>
+    </g>
+  </svg>
+  <p class="fragment" data-step="4" style="margin-top:16px">La primera lectura tarda <b>tres veces más</b>. Las siguientes, por la misma conexión, <b>pagan solo la tercera</b>.</p>
+  <div class="foot"></div>
+  <aside class="notes">
+Cuatro clics. El tiempo corre hacia abajo; cada flecha cruza la red y tarda la mitad de una ida y vuelta.
+
+Clic 1, TCP: antes de mandar nada, el cliente abre una conexión. Manda un «¿hablamos?» (SYN) y el servidor contesta «sí» (SYN-ACK). Una ida y vuelta: 150 ms desde Chachapoyas a Oregón. Es como marcar un número y esperar que contesten antes de hablar.
+
+Clic 2, TLS: la conexión todavía no es segura. Cliente y servidor acuerdan las claves para cifrar, y el servidor muestra su certificado para probar que de verdad es Amazon. Con TLS 1.3 es una ida y vuelta; con el viejo TLS 1.2, dos. Esto es la «s» de https.
+
+Clic 3, HTTP: recién ahora viaja la petición con Range y vuelven los bytes. Tercera ida y vuelta: 450 ms antes del primer byte.
+
+Clic 4: lo importante es que la conexión queda abierta. La siguiente petición ya no repite TCP ni TLS: paga solo la ida y vuelta de HTTP, 150 ms.
+
+Antes de todo esto hay un paso más, el DNS: traducir sentinel-cogs.s3.us-west-2.amazonaws.com a una dirección IP. Suele estar en caché y lo contesta un servidor cercano, así que cuesta poco, pero la primera vez también suma.
+
+Para verlo en vivo: curl -w '%{time_connect} %{time_appconnect} %{time_starttransfer}\n' -o /dev/null -s -H 'Range: bytes=0-65535' URL. time_connect es el fin de TCP, time_appconnect el fin de TLS y time_starttransfer el primer byte.
+  </aside>
+</section>
+
+<section class="slide" data-title="Reusar la conexión">
+  <h2 class="title">El handshake se paga una vez si reusas la conexión</h2>
+  <svg class="cs-svg" viewBox="0 0 1664 330" role="img" aria-label="Cuatro peticiones. Arriba, cada una abre una conexión nueva y paga TCP y TLS cada vez: 1,8 segundos. Abajo, una sola conexión reusada paga TCP y TLS una vez: 0,9 segundos">
+    <text class="svg-lbl" x="0" y="36" style="font-size:30px">Una conexión nueva para cada petición</text>
+    <rect x="0" y="56" width="220" height="64" style="fill:var(--slate);stroke:#FFFFFF;stroke-width:3"/><text class="svg-lbl-light" x="110" y="96" text-anchor="middle" style="font-size:22px">TCP + TLS</text><rect x="220" y="56" width="110" height="64" style="fill:var(--accent);stroke:#FFFFFF;stroke-width:3"/><text class="svg-lbl-light" x="275" y="97" text-anchor="middle">A</text>
+    <rect x="330" y="56" width="220" height="64" style="fill:var(--slate);stroke:#FFFFFF;stroke-width:3"/><text class="svg-lbl-light" x="440" y="96" text-anchor="middle" style="font-size:22px">TCP + TLS</text><rect x="550" y="56" width="110" height="64" style="fill:var(--accent);stroke:#FFFFFF;stroke-width:3"/><text class="svg-lbl-light" x="605" y="97" text-anchor="middle">B</text>
+    <rect x="660" y="56" width="220" height="64" style="fill:var(--slate);stroke:#FFFFFF;stroke-width:3"/><text class="svg-lbl-light" x="770" y="96" text-anchor="middle" style="font-size:22px">TCP + TLS</text><rect x="880" y="56" width="110" height="64" style="fill:var(--accent);stroke:#FFFFFF;stroke-width:3"/><text class="svg-lbl-light" x="935" y="97" text-anchor="middle">C</text>
+    <rect x="990" y="56" width="220" height="64" style="fill:var(--slate);stroke:#FFFFFF;stroke-width:3"/><text class="svg-lbl-light" x="1100" y="96" text-anchor="middle" style="font-size:22px">TCP + TLS</text><rect x="1210" y="56" width="110" height="64" style="fill:var(--accent);stroke:#FFFFFF;stroke-width:3"/><text class="svg-lbl-light" x="1265" y="97" text-anchor="middle">D</text>
+    <text x="1350" y="100" style="font:700 30px var(--f-text);fill:var(--ink)">1,8 s</text>
+    <g class="fragment" data-step="1">
+      <text class="svg-lbl" x="0" y="196" style="font-size:30px">Una sola conexión, reusada</text>
+      <rect x="0" y="216" width="220" height="64" style="fill:var(--slate);stroke:#FFFFFF;stroke-width:3"/><text class="svg-lbl-light" x="110" y="256" text-anchor="middle" style="font-size:22px">TCP + TLS</text>
+      <rect x="220" y="216" width="110" height="64" style="fill:var(--accent);stroke:#FFFFFF;stroke-width:3"/><text class="svg-lbl-light" x="275" y="257" text-anchor="middle">A</text>
+      <rect x="330" y="216" width="110" height="64" style="fill:var(--accent);stroke:#FFFFFF;stroke-width:3"/><text class="svg-lbl-light" x="385" y="257" text-anchor="middle">B</text>
+      <rect x="440" y="216" width="110" height="64" style="fill:var(--accent);stroke:#FFFFFF;stroke-width:3"/><text class="svg-lbl-light" x="495" y="257" text-anchor="middle">C</text>
+      <rect x="550" y="216" width="110" height="64" style="fill:var(--accent);stroke:#FFFFFF;stroke-width:3"/><text class="svg-lbl-light" x="605" y="257" text-anchor="middle">D</text>
+      <text x="690" y="260" style="font:700 30px var(--f-text);fill:var(--blue)">0,9 s</text>
+    </g>
+    <path d="M0 312 H1320" style="fill:none;stroke:var(--line);stroke-width:2"/><text x="1350" y="320" style="font:400 22px var(--f-text);fill:var(--muted)">cada cuadro chico = 150 ms</text>
+  </svg>
+  <p class="fragment" data-step="2" style="margin-top:28px">Crea el cliente <b>una vez</b> y reúsalo: <code style="font:28px var(--f-mono)">requests.Session</code>, GDAL y karu dejan las conexiones abiertas.</p>
+  <p class="fragment" data-step="3" style="margin-top:12px">Por eso <b>la primera lectura siempre es la más lenta</b>: en el notebook, en cada worker y al empezar cada época.</p>
+  <div class="foot"></div>
+  <aside class="notes">
+Tres clics. Cuatro lecturas desde Oregón, con 150 ms por ida y vuelta, sin pedir a la vez (eso viene después).
+
+Arriba: si cada petición abre su propia conexión, cada una paga TCP + TLS (dos idas y vueltas, en gris) más la petición (una, en naranja): 4 × 450 ms = 1,8 s.
+
+Clic 1: con una sola conexión que queda abierta (HTTP keep-alive), el handshake se paga una vez: 450 + 3 × 150 = 0,9 s. La mitad, sin cambiar nada más.
+
+Clic 2: en la práctica, esto significa crear el cliente una vez. En Python, requests.get() suelto abre una conexión nueva cada vez; una requests.Session las guarda en un pool. GDAL guarda las conexiones mientras el archivo está abierto. karu guarda un pool de conexiones por servidor: la recomendación de karu es «usa un solo cliente».
+
+Clic 3: lo van a ver en el notebook. La primera celda que lee de la nube tarda más que las siguientes. En un DataLoader con num_workers=8, cada worker es un proceso aparte y abre sus propias conexiones: el primer batch es lento. Y si el servidor cierra las conexiones que quedan quietas (los servidores lo hacen después de un rato sin uso), se vuelve a pagar.
+
+Si preguntan: HTTP/2 y HTTP/3 van un paso más allá y mandan muchas peticiones por la misma conexión a la vez. HTTP/3 junta TCP y TLS en una sola ida y vuelta.
+  </aside>
+</section>
+
 <!-- ===================== LA NUBE ===================== -->
 
 <section class="slide" data-title="S3: buckets y objetos">
@@ -1430,7 +1527,7 @@ Esto se llama coalescing (juntar lecturas). GDAL también lo hace en una sola le
 <section class="slide" data-title="karu">
   <h2 class="title">karu: un cliente para leer pedazos de la nube</h2>
   <div class="term-row fragment"><p class="term">Qué es</p><p class="term-d">Una biblioteca en C++ que lee rangos de bytes de cualquier lado.<span>Disco local, HTTPS, S3, GCS, Azure, Hugging Face y Source Cooperative.</span></p></div>
-  <div class="term-row fragment"><p class="term">Todo junto</p><p class="term-d">Recibe la lista de pedazos y los pide a la vez.<span>Hasta 64 peticiones en vuelo; cada pedazo llega apenas está listo.</span></p></div>
+  <div class="term-row fragment"><p class="term">Todo junto</p><p class="term-d">Recibe la lista de pedazos y los pide a la vez.<span>Hasta 64 peticiones en vuelo, por conexiones que se reusan.</span></p></div>
   <div class="term-row fragment"><p class="term">Junta</p><p class="term-d">Une pedazos cercanos en una sola petición.<span>Si el hueco es de hasta 1 MiB y no baja más de 16 veces lo pedido.</span></p></div>
   <div class="term-row fragment"><p class="term">No se rinde</p><p class="term-d">Reintenta cuando falla la red y fija la versión con el ETag.<span>Si el archivo cambia a mitad de lectura, avisa en vez de mezclar versiones.</span></p></div>
   <div class="foot"></div>
@@ -1439,13 +1536,117 @@ Cuatro clics. karu es «lejos» en quechua. Lo hicimos en Asterisk Labs para lee
 
 Clic 1: una biblioteca en C++. Le das una dirección (s3://, hf://, https://, o una ruta local) y un rango de bytes, y te devuelve esos bytes. El mismo código sirve para todas las nubes de la slide anterior.
 
-Clic 2: lo de «todas a la vez». Le pasas todos los pedazos que vas a leer (por ejemplo, las teselas de un batch) y los manda juntos, hasta 64 en vuelo con 4 hilos. Te devuelve cada uno apenas llega, para empezar a descomprimir mientras llegan los demás.
+Clic 2: lo de «todas a la vez» y lo de reusar conexiones (el handshake se paga una vez por conexión). Le pasas todos los pedazos que vas a leer (por ejemplo, las teselas de un batch) y los manda juntos, hasta 64 en vuelo con 4 hilos. Te devuelve cada uno apenas llega, para empezar a descomprimir mientras llegan los demás.
 
 Clic 3: lo de «juntar pedazos cercanos», con dos reglas: el hueco no puede pasar de 1 MiB, y la petición no puede traer más de 16 veces lo que pediste.
 
 Clic 4: un entrenamiento hace millones de peticiones durante días; alguna va a fallar. karu reintenta, y usa el ETag (con la cabecera If-Match) para que, si alguien reemplaza el archivo, la lectura falle en vez de mezclar bytes de dos versiones.
 
 Para Python no se usa directo: lo usa Rumi por dentro, que es lo que vemos en el notebook.
+  </aside>
+</section>
+
+<!-- ===================== EL PRECIO ===================== -->
+
+<section class="slide" data-title="Guardar es barato, sacar es caro">
+  <h2 class="title">Guardar es barato. Sacar los datos, no.</h2>
+  <svg class="cs-svg" viewBox="0 0 1664 500" role="img" aria-label="Un bucket en la región de Oregón. Guardar cuesta 0,023 dólares por GB al mes. Leerlo desde una GPU en la misma región es gratis. Leerlo desde otra región cuesta unos 0,02 dólares por GB. Leerlo por internet desde Chachapoyas cuesta 0,09 dólares por GB">
+    <rect x="0" y="14" width="920" height="476" style="fill:var(--soft);stroke:var(--line);stroke-width:2;stroke-dasharray:10 8"/>
+    <text x="24" y="52" style="font:600 22px var(--f-text);fill:var(--muted)">región us-west-2 · Oregón</text>
+    <rect x="50" y="90" width="360" height="190" style="fill:var(--navy)"/>
+    <text class="svg-lbl-light" x="230" y="160" text-anchor="middle" style="font-size:34px">Bucket</text>
+    <text x="230" y="204" text-anchor="middle" style="font:400 22px var(--f-text);fill:#B9C4CE">guardar</text>
+    <text x="230" y="244" text-anchor="middle" style="font:700 30px var(--f-text);fill:#FFFFFF">$0,023 por GB al mes</text>
+    <g class="fragment" data-step="1">
+      <path d="M410 185 H556" style="fill:none;stroke:var(--blue);stroke-width:8"/><path d="M552 171 L572 185 L552 199 Z" style="fill:var(--blue)"/>
+      <text x="491" y="160" text-anchor="middle" style="font:700 30px var(--f-text);fill:var(--blue)">gratis</text>
+      <rect x="574" y="90" width="300" height="190" style="fill:#FFFFFF;stroke:var(--ink);stroke-width:3"/>
+      <text class="svg-lbl" x="724" y="176" text-anchor="middle" style="font-size:30px">GPU en la nube</text>
+      <text x="724" y="214" text-anchor="middle" style="font:400 22px var(--f-text);fill:var(--muted)">en la misma región</text>
+    </g>
+    <g class="fragment" data-step="2">
+      <path class="flow-line" d="M920 120 H1112" style="fill:none;stroke:var(--slate);stroke-width:6"/><path d="M1108 108 L1126 120 L1108 132 Z" style="fill:var(--slate)"/>
+      <text x="1020" y="98" text-anchor="middle" style="font:700 26px var(--f-text);fill:var(--ink)">~$0,02 por GB</text>
+      <rect x="1128" y="40" width="520" height="160" style="fill:#FFFFFF;stroke:var(--ink);stroke-width:3"/>
+      <text class="svg-lbl" x="1388" y="112" text-anchor="middle" style="font-size:30px">GPU en otra región</text>
+      <text x="1388" y="150" text-anchor="middle" style="font:400 22px var(--f-text);fill:var(--muted)">por ejemplo, Virginia</text>
+    </g>
+    <g class="fragment" data-step="3">
+      <path class="flow-line" d="M230 280 V400 H1112" style="fill:none;stroke:var(--accent);stroke-width:12"/><path d="M1104 382 L1128 400 L1104 418 Z" style="fill:var(--accent)"/>
+      <text x="1020" y="374" text-anchor="middle" style="font:700 30px var(--f-text);fill:var(--accent-text)">$0,09 por GB</text>
+      <rect x="1128" y="300" width="520" height="190" style="fill:#FFFFFF;stroke:var(--ink);stroke-width:3"/>
+      <text class="svg-lbl" x="1388" y="386" text-anchor="middle" style="font-size:30px">Tu laboratorio</text>
+      <text x="1388" y="424" text-anchor="middle" style="font:400 22px var(--f-text);fill:var(--muted)">Chachapoyas, por internet</text>
+    </g>
+  </svg>
+  <p class="fragment" data-step="4" style="margin-top:22px">Sacar 1 GB a internet cuesta lo mismo que <b>guardarlo cuatro meses</b>. Ese cobro se llama <b>egress</b>.</p>
+  <div class="foot"></div>
+  <aside class="notes">
+Cuatro clics. Precios de lista de Amazon S3, noviembre de 2026, para una región de Estados Unidos.
+
+Al inicio: guardar en S3 cuesta $0,023 por GB al mes. Un TB, unos $23 al mes. Es barato.
+
+Clic 1: leer el bucket desde una máquina en la misma región (una GPU de Amazon en Oregón) no cuesta nada por los datos. Puedes leer el dataset 100 veces y la salida es $0.
+
+Clic 2: si la GPU está en otra región de Amazon, los datos cruzan entre centros de datos: unos $0,02 por GB.
+
+Clic 3: si los datos salen a internet (tu laptop, el laboratorio, otra nube) se cobra el egress: $0,09 por GB en S3 (los primeros 100 GB al mes son gratis). En Google Cloud es ~$0,12 y en Azure ~$0,087.
+
+Clic 4: la cuenta: 0,09 / 0,023 ≈ 4. Sacar un GB una vez cuesta como guardarlo cuatro meses. Las nubes cobran poco por entrar y mucho por salir: así es caro irse.
+
+¿Y por qué leemos Sentinel-2 gratis? El bucket sentinel-cogs está en el programa Open Data de Amazon: Amazon paga el egress. Otros buckets son «requester pays»: el que pide paga la salida, y hay que mandar credenciales.
+  </aside>
+</section>
+
+<section class="slide" data-title="Precios por nube">
+  <h2 class="title">Todas las nubes: guardar barato, salir caro</h2>
+  <table class="tbl">
+    <tr><th>Servicio</th><th class="num">Guardar, por GB al mes</th><th class="num">Salir a internet, por GB</th><th class="num">Misma región</th></tr>
+    <tr><td class="strong">Amazon S3</td><td class="num">$0,023</td><td class="num hl">$0,09</td><td class="num">gratis</td></tr>
+    <tr><td class="strong">Google Cloud Storage</td><td class="num">$0,020</td><td class="num hl">$0,12</td><td class="num">gratis</td></tr>
+    <tr><td class="strong">Azure Blob Storage</td><td class="num">~$0,02</td><td class="num hl">$0,087</td><td class="num">gratis</td></tr>
+    <tr class="fragment"><td class="strong">Cloudflare R2</td><td class="num">$0,015</td><td class="num" style="color:var(--blue);font-weight:700">$0</td><td class="num">gratis</td></tr>
+  </table>
+  <p class="small" style="margin-top:14px">Precios de lista aproximados, regiones de Estados Unidos, noviembre de 2026. Bajan con el volumen y cambian por región.</p>
+  <p class="fragment" style="margin-top:34px">Y <b>cada petición también se cobra</b>: en S3, $0,0004 por cada 1 000 GET, aunque estés en la misma región.</p>
+  <div class="foot"></div>
+  <aside class="notes">
+Dos clics.
+
+La tabla: las tres grandes cobran parecido. Guardar, unos 2 centavos por GB al mes. Salir a internet, de 9 a 12 centavos por GB, cuatro a seis veces más. Dentro de la misma región, la salida es gratis en todas.
+
+Clic 1: Cloudflare R2 compite justo en eso: no cobra la salida. Hugging Face tampoco cobra por bajar datasets públicos.
+
+Clic 2: el detalle que se olvida: cada GET se cobra aparte. En S3 Standard, $0,0004 por cada mil, en cualquier región. Una petición no cuesta nada; millones, sí. Lo vemos en el ejemplo siguiente.
+
+Los precios son de lista y aproximados (los saqué de las páginas de precios y comparadores de noviembre de 2026). Bajan si guardas o sacas mucho, y cambian por región: en São Paulo, guardar en S3 cuesta casi el doble.
+  </aside>
+</section>
+
+<section class="slide" data-title="Ejemplo: 1 TB y 50 épocas">
+  <h2 class="title">Un ejemplo: entrenar 50 épocas con 1 TB de imágenes</h2>
+  <p class="lead">Guardar el dataset en S3 cuesta ~$23 al mes. La diferencia está en dónde lo lees.</p>
+  <table class="tbl">
+    <tr><th>Dónde entrenas</th><th class="num">Datos que salen</th><th class="num">Costo de salida</th></tr>
+    <tr class="fragment" data-step="1"><td>GPU en la misma región que el bucket</td><td class="num">0</td><td class="num" style="color:var(--blue);font-weight:700">$0</td></tr>
+    <tr class="fragment" data-step="2"><td>Lo bajas una vez a tu laboratorio y entrenas ahí</td><td class="num">1 TB</td><td class="num">~$80</td></tr>
+    <tr class="fragment" data-step="3"><td>Tu laboratorio lee de la nube en cada época</td><td class="num">50 TB</td><td class="num hl">~$4 300</td></tr>
+  </table>
+  <p class="fragment" data-step="4" style="margin-top:34px">Y si lees en pedazos de 64 KB: <b>16 millones de GET por época, ~$6</b>. En 50 épocas, ~$300 solo en peticiones.</p>
+  <p class="fragment" data-step="5" style="margin-top:12px">Juntar pedazos cercanos no solo es más rápido: <b>también es más barato</b>.</p>
+  <div class="foot"></div>
+  <aside class="notes">
+Cinco clics. Precios de S3.
+
+Clic 1: la GPU vive en la misma región que los datos: la salida es gratis. Por eso los datasets grandes se entrenan en la nube, al lado de los datos.
+
+Clic 2: bajar el dataset una vez a tu laboratorio: 1 TB a $0,09 (menos los 100 GB gratis) son ~$80. Después entrenas local las veces que quieras.
+
+Clic 3: el error caro: leer de la nube desde fuera en cada época. 50 TB de salida: los primeros 10 TB a $0,09 y los siguientes 40 a $0,085, ~$4 300. Es el mismo dataset que ya pagaste por bajar en la fila anterior.
+
+Clic 4: las peticiones. 1 TB en pedazos de 64 KB son ~16 millones de GET. A $0,0004 cada mil, ~$6 por época, también dentro de la región. 50 épocas, ~$300.
+
+Clic 5: juntar pedazos cercanos (lo que hace karu) baja el número de peticiones: si se juntan de a 16, son 1 millón de GET en vez de 16. Menos espera y menos factura. Pedazos más grandes en el formato (la clase que viene) ayudan igual.
   </aside>
 </section>
 
@@ -1458,6 +1659,7 @@ Para Python no se usa directo: lo usa Rumi por dentro, que es lo que vemos en el
     <tr class="fragment" data-step="2"><td class="strong">Lecturas a la vez</td><td>ayuda poco</td><td class="hl">ayuda muchísimo</td></tr>
     <tr class="fragment" data-step="2"><td class="strong">Capacidad</td><td>la de tu disco</td><td>sin límite práctico</td></tr>
     <tr class="fragment" data-step="2"><td class="strong">Compartir</td><td>copiar a cada máquina</td><td>una dirección para todos</td></tr>
+    <tr class="fragment" data-step="2"><td class="strong">Costo de leer</td><td>ya lo pagaste</td><td class="hl">gratis en la región, caro afuera</td></tr>
   </table>
   <ul class="bul fragment" data-step="3" style="margin-top:36px">
     <li><b>Pocas peticiones grandes</b> mejor que muchas chicas.</li>
