@@ -5,25 +5,22 @@ Uso, desde la raíz del repo:
 """
 import json, sys, os
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(RAIZ, 'clase-04', 'laboratorio-rumi-cabecera.ipynb')
+out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(RAIZ, 'clase-04', 'laboratorio-rumi-stateless.ipynb')
 cells = []
 def md(t): cells.append({"cell_type": "markdown", "metadata": {}, "source": t.strip('\n')})
 def code(t): cells.append({"cell_type": "code", "metadata": {}, "execution_count": None, "outputs": [], "source": t.strip('\n')})
 
 md('''
-# Laboratorio 4 · El truco de la cabecera de Rumi
+# Laboratorio 4 · Rumi es stateless
 
-[![Abrir en Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/csaybar/curso-ingenieria-de-datos/blob/main/clase-04/laboratorio-rumi-cabecera.ipynb)
+[![Abrir en Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/csaybar/curso-ingenieria-de-datos/blob/main/clase-04/laboratorio-rumi-stateless.ipynb)
 
 Curso taller *Ingeniería de datos para la investigación: procesamiento de imágenes satelitales con deep learning* · Clase 4 · Cesar Aybar
 
-En clase vimos que leer de la nube cuesta idas y vueltas: cada petición paga ~150 ms aunque pida pocos bytes. Aquí comparamos dos formatos leyendo la misma imagen desde un servidor «en Oregón»:
+En clase vimos que leer de la nube cuesta idas y vueltas: cada petición paga ~150 ms aunque pida pocos bytes. Aquí leemos la misma imagen desde un servidor «en Oregón» de dos formas:
 
-1. Un servidor de mentira, en este mismo computador, que tarda 150 ms en cada petición y anota todo lo que le piden.
-2. Una escena sintética guardada como **Cloud Optimized GeoTIFF** y como **Rumi**.
-3. Abrir a mano la cabecera de Rumi: 62 bytes que dicen dónde está cada pedazo del archivo.
-4. Leer una ventana desde el servidor con GDAL y con Rumi, y contar las peticiones.
-5. Leer una ventana de 24 escenas distintas, como haría un DataLoader.
+- **GDAL con un GeoTIFF (COG)**: primero *abre* el archivo. Pregunta cuánto mide, baja su cabecera y guarda todo eso en un objeto. Recién después lee. Ese objeto es el **estado**: cada archivo nuevo, y cada worker, tiene que volver a abrir.
+- **Rumi**: es **stateless** (sin estado). No hay abrir ni cerrar. `rumi.read(url, cabecera, ventana)` recibe en sus argumentos todo lo que necesita y va directo a los bytes. Cualquier worker puede leer cualquier ventana, en cualquier orden.
 
 Corre las celdas en orden con Shift + Enter. En Colab basta la primera celda para instalar todo; no hace falta cuenta en ninguna nube.
 ''')
@@ -31,7 +28,7 @@ code('''
 !pip install -q rumi-eo geozl rasterio
 ''')
 code('''
-import os, time, struct, threading, socketserver, http.server
+import os, time, threading, socketserver, http.server
 import numpy as np, rasterio, geozl, rumi
 from rasterio.transform import from_origin
 
@@ -45,7 +42,7 @@ print('rumi', rumi.__version__, '| geozl', geozl.__version__, '| GDAL', rasterio
 md('''
 ## 1. Un servidor en «Oregón»
 
-Es un servidor HTTP normal, como el de S3, que entiende la cabecera `Range` para mandar solo un pedazo del archivo. Tiene dos trucos:
+Es un servidor HTTP normal, como el de S3, que entiende la cabecera `Range` para mandar solo un pedazo del archivo. Además:
 
 - espera **75 ms** al recibir cada petición y otros **75 ms** antes de responder: una ida y vuelta de **150 ms**, como de Chachapoyas a Oregón;
 - anota cada petición en `PETICIONES`, para ver exactamente qué pide cada cliente.
@@ -104,9 +101,9 @@ def medir(nombre, leer):
     print(f'{nombre}: {t * 1000:.0f} ms, {n}', 'petición' if n == 1 else 'peticiones')
     for metodo, archivo, rango in PETICIONES[:6]:
         print(f'   {metodo:4} {archivo:14} {rango or "(sin Range)"}')
-    if len(PETICIONES) > 6:
-        print(f'   ... y {len(PETICIONES) - 6} más')
-    return resultado, t, len(PETICIONES)
+    if n > 6:
+        print(f'   ... y {n - 6} más')
+    return resultado, t, n
 
 print('servidor listo en', URL)
 ''')
@@ -116,10 +113,10 @@ md('''
 
 Una imagen de 4 bandas (como B2, B3, B4 y B8 de Sentinel-2) de 2048 × 2048 píxeles en `uint16`. Es ruido acumulado, para que tenga manchas suaves como una imagen real y se pueda comprimir.
 
-La guardamos dos veces, cortada en pedazos de 512 × 512:
+Los dos formatos la guardan igual: **teselas de 512 × 512, una por banda**.
 
-- **COG**: teselas de 512 × 512, comprimidas con DEFLATE. Así vienen las escenas de Sentinel-2 en AWS.
-- **Rumi**: cada *frame* guarda las 4 bandas de un cuadro de 512 × 512, comprimido con GeoZL. `rumi.write` devuelve la **cabecera**, que guardamos aparte.
+- **COG**: teselas de 512 × 512 con las bandas separadas (`interleave='band'`), comprimidas con DEFLATE.
+- **Rumi**: un frame por tesela y por banda, comprimido con GeoZL. `rumi.write` devuelve la **cabecera**: unos bytes que dicen dónde está cada tesela. La guardamos aparte, en un catálogo.
 ''')
 code('''
 def escena(semilla, lado):
@@ -131,14 +128,14 @@ def guardar_cog(img, ruta):
     b, alto, ancho = img.shape
     with rasterio.open(ruta, 'w', driver='COG', width=ancho, height=alto, count=b, dtype='uint16',
                        crs='EPSG:32718', transform=from_origin(500000, 8000000, 10, 10),
-                       blocksize=512, compress='deflate') as d:
+                       blocksize=512, interleave='band', compress='deflate') as d:
         d.write(img)
 
 def guardar_rumi(img, ruta):
-    frames = rumi.frames(img, 'b (row h) (col w) -> row col (b h w)', tile_size=512)
-    for f in frames:
-        f.compressed = geozl.compress(f.data, graph=geozl.graph(f.data, 'planar>zigzag>zstd'))
-    return rumi.write(ruta, frames, bands=['B2', 'B3', 'B4', 'B8'], time=['2024-10-29'],
+    teselas = rumi.frames(img, 'b (row h) (col w) -> row col b (h w)', tile_size=512)
+    for t in teselas:
+        t.compressed = geozl.compress(t.data, graph=geozl.graph(t.data, 'planar>zigzag>zstd'))
+    return rumi.write(ruta, teselas, bands=['B2', 'B3', 'B4', 'B8'], time=['2024-10-29'],
                       transform=from_origin(500000, 8000000, 10, 10), crs='EPSG:32718')
 
 img = escena(0, 2048)
@@ -148,66 +145,16 @@ cabecera = guardar_rumi(img, 'escena.rumi')
 print(f'imagen          {img.nbytes / 1e6:6.1f} MB sin comprimir')
 print(f'escena.tif      {os.path.getsize("escena.tif") / 1e6:6.1f} MB')
 print(f'escena.rumi     {os.path.getsize("escena.rumi") / 1e6:6.1f} MB')
-print(f'cabecera Rumi   {len(cabecera)} bytes')
+print(f'cabecera Rumi   {len(cabecera)} bytes, guardada aparte')
 ''')
 
 md('''
-## 3. Abrir la cabecera a mano
+## 3. Una ventana desde «Oregón»
 
-La cabecera de Rumi son **62 bytes**. Es tan chica que se puede guardar en un catálogo, en una base de datos o en el mismo DataLoader, separada del archivo.
+Leemos la misma ventana de 256 × 256 píxeles, las 4 bandas, desde el servidor.
 
-Veamos qué tiene. Los primeros 32 bytes son campos fijos (ancho, alto, tamaño del frame, número de bandas…). El resto son los **tamaños comprimidos de cada frame**, empaquetados en pocos bits.
-''')
-code('''
-print(cabecera.hex(' ', 2))
-print()
-(magia, version, ancho, alto, tiempos, tile_w, tile_h, bandas,
- bits, formato, unidad, minimo, nbits) = struct.unpack_from('<IHIIIHHHBBBIB', cabecera, 0)
-print('magia        ', cabecera[:4])
-print('ancho x alto ', ancho, 'x', alto)
-print('frame        ', tile_w, 'x', tile_h, 'píxeles,', bandas, 'bandas,', bits, 'bits')
-print('frame más chico', minimo, 'bytes; los demás se guardan como diferencia en', nbits, 'bits')
-''')
-code('''
-# Los tamaños de los frames: N números de nbits cada uno, después del byte 32.
-por_fila = -(-ancho // tile_w)                       # frames por fila (redondeado hacia arriba)
-n = por_fila * (-(-alto // tile_h))
-resto = int.from_bytes(cabecera[32:], 'little')
-tamanos = [minimo + ((resto >> (i * nbits)) & ((1 << nbits) - 1)) for i in range(n)]
-
-# Los frames van seguidos, uno tras otro, desde un byte fijo que solo depende de las bandas y de N.
-externo = (4 * bandas if bandas >= 5 else 0) + (8 * n if n >= 2 else 0) + (4 * n if n >= 3 else 0) + 160
-inicio = [292 + externo]
-for t in tamanos[:-1]:
-    inicio.append(inicio[-1] + t)
-
-print('frames:', n, f'({por_fila} x {n // por_fila})')
-for i in range(n):
-    print(f'frame {i:2}  (fila {i // por_fila}, columna {i % por_fila})  empieza en el byte {inicio[i]:>9,}  mide {tamanos[i]:>7,} bytes')
-''')
-md('''
-**Ese es el truco.** Con 62 bytes sabemos en qué byte empieza cada frame y cuánto mide, **sin abrir el archivo**. Para leer el cuadro de la fila 2, columna 2, basta pedir esos bytes.
-
-Hagámoslo sin Rumi: `open`, `seek`, `read` y GeoZL para descomprimir.
-''')
-code('''
-i = 2 * por_fila + 2                                  # fila 2, columna 2
-with open('escena.rumi', 'rb') as f:
-    f.seek(inicio[i])
-    comprimido = f.read(tamanos[i])
-
-cuadro = geozl.decompress(comprimido).view(np.uint16).reshape(bandas, tile_h, tile_w)
-print('leímos', len(comprimido), 'bytes del byte', inicio[i])
-print('¿es igual a la imagen original?', np.array_equal(cuadro, img[:, 1024:1536, 1024:1536]))
-''')
-
-md('''
-## 4. Una ventana desde «Oregón»
-
-Leemos la misma ventana de 256 × 256 píxeles (las 4 bandas) desde el servidor:
-
-- **GDAL** lee el COG por HTTP con `/vsicurl/`. No conoce el archivo, así que primero tiene que bajar su cabecera.
-- **Rumi** recibe la URL y la cabecera que ya tenemos. Por dentro usa **karu** para pedir los bytes.
+- **GDAL** tiene que abrir el COG (`rasterio.open`) antes de leer.
+- **Rumi** no abre nada: le pasamos la URL, la cabecera y la ventana. Por dentro usa **karu** para pedir los bytes.
 
 Mira la lista de peticiones de cada uno.
 ''')
@@ -217,35 +164,33 @@ fila, col, h, w = VENTANA
 
 def leer_gdal(url):
     # el ?n= evita que GDAL use lo que ya bajó en una corrida anterior
-    with rasterio.open(f'/vsicurl/{url}?n={time.time_ns()}') as d:
+    with rasterio.open(f'/vsicurl/{url}?n={time.time_ns()}') as d:      # abrir: el estado
         return d.read(window=((fila, fila + h), (col, col + w)))
 
 a, t_gdal, p_gdal = medir('GDAL + COG ', lambda: leer_gdal(f'{URL}/escena.tif'))
 print()
-b, t_rumi, p_rumi = medir('Rumi + cabecera', lambda: rumi.read(f'{URL}/escena.rumi', cabecera, window=VENTANA))
+b, t_rumi, p_rumi = medir('Rumi       ', lambda: rumi.read(f'{URL}/escena.rumi', cabecera, window=VENTANA))
 print()
 print('¿mismos píxeles?', np.array_equal(a, np.asarray(b)))
-print(f'Rumi pidió desde el byte {inicio[i]:,}: el mismo que calculamos a mano.')
 ''')
 md('''
-GDAL hace tres viajes:
+GDAL gasta dos viajes solo en **abrir**:
 
 1. `HEAD`: ¿cuánto mide el archivo?
 2. `GET` de los primeros 16 KB: la cabecera del COG, para saber dónde está cada tesela.
-3. `GET` de la tesela que toca la ventana.
 
-Rumi hace **uno**: ya sabe dónde está el frame, porque la cabecera vino con nosotros. Con 150 ms por viaje, eso es la diferencia entre ~450 ms y ~150 ms.
+y recién después pide las teselas de la ventana.
 
-¿Y si no tenemos la cabecera? `rumi.info(source=url).header` la reconstruye leyendo el comienzo del archivo: un viaje más, como GDAL. La idea es pagarlo **una vez**, guardarla, y no volver a pagarlo en cada lectura.
+Rumi va **directo a las teselas**: no abre, no guarda nada entre una lectura y otra. Las 4 teselas (una por banda) están seguidas en el archivo, así que karu las pide juntas.
 ''')
 
 md('''
-## 5. Como un DataLoader: una ventana de 24 escenas
+## 4. Como un DataLoader: una ventana de 24 escenas
 
-Al entrenar, cada batch toma ventanas de **muchas escenas distintas**. Simulemos un batch: 24 escenas de 1024 × 1024, una ventana de 256 × 256 de cada una.
+Al entrenar, cada batch toma ventanas de **muchas escenas distintas**, y muchas veces desde varios workers. Simulemos un batch: 24 escenas de 1024 × 1024, una ventana de 256 × 256 de cada una.
 
-- **GDAL**: abre cada COG y lee su ventana, una escena tras otra. Cada escena nueva paga su cabecera.
-- **Rumi**: `rumi.read_many` recibe las 24 URLs con sus 24 cabeceras (un catálogo de unos 24 × 62 bytes) y karu pide los 24 pedazos **a la vez**.
+- **GDAL**: tiene que abrir cada COG (pagar su estado) y leer su ventana, una escena tras otra.
+- **Rumi**: `rumi.read_many` recibe las 24 URLs con sus 24 cabeceras y karu pide todo **a la vez**. No hay nada que abrir.
 ''')
 code('''
 N = 24
@@ -280,18 +225,18 @@ print(f'GDAL {t_g:.1f} s con {p_g} peticiones · Rumi {t_r:.2f} s con {p_r} peti
 md('''
 Las dos ideas de la clase juntas:
 
-- **Menos idas y vueltas por escena**: la cabecera ya está en el catálogo, así que cada escena cuesta una petición y no tres.
-- **Todas a la vez**: karu manda las 24 peticiones juntas, así que el lote espera una ida y vuelta y no 24.
+- **Sin estado, menos idas y vueltas**: Rumi no abre los archivos, así que cada escena cuesta solo las peticiones de sus teselas.
+- **Todas a la vez**: como cada lectura es independiente, karu manda las 24 juntas y el lote espera una ida y vuelta, no 24.
 
-GDAL también puede ir más rápido si abres las escenas en paralelo con varios hilos o workers, pero cada escena sigue pagando su cabecera.
+GDAL también puede ir más rápido abriendo las escenas en paralelo con varios hilos o workers, pero cada archivo y cada worker sigue pagando su apertura.
 ''')
 
 md('''
 ## Para pensar
 
-1. Cambia `LATENCIA` a `0.030` (la nube en tu misma región) y vuelve a correr las secciones 4 y 5. ¿La diferencia crece o se achica?
-2. En la sección 5, ¿cuántas peticiones haría GDAL con 1 000 escenas? ¿Y cuántos segundos solo esperando?
-3. La cabecera de Rumi cabe en 62 bytes porque guarda solo los tamaños de los frames. ¿Por qué no necesita guardar también dónde empieza cada uno?
+1. Cambia `LATENCIA` a `0.030` (la nube en tu misma región) y vuelve a correr las secciones 3 y 4. ¿La diferencia crece o se achica?
+2. En la sección 4, ¿cuántas peticiones haría GDAL con 1 000 escenas? ¿Cuántos segundos solo abriendo archivos?
+3. En un DataLoader con 8 workers, cada worker es un proceso aparte. ¿Qué tiene que hacer cada worker antes de leer con GDAL? ¿Y con Rumi?
 
 Para apagar el servidor y borrar los archivos:
 ''')
