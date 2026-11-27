@@ -1649,19 +1649,16 @@ Clic 4: la cuenta: 0,09 / 0,023 ≈ 4. Sacar un GB una vez cuesta como guardarlo
     <tr><td class="strong">Amazon S3</td><td class="num">$0,023</td><td class="num hl">$0,09</td><td class="num">gratis</td></tr>
     <tr><td class="strong">Google Cloud Storage</td><td class="num">$0,020</td><td class="num hl">$0,12</td><td class="num">gratis</td></tr>
     <tr><td class="strong">Azure Blob Storage</td><td class="num">~$0,02</td><td class="num hl">$0,087</td><td class="num">gratis</td></tr>
-    <tr class="fragment"><td class="strong">Cloudflare R2</td><td class="num">$0,015</td><td class="num" style="color:var(--blue);font-weight:700">$0</td><td class="num">gratis</td></tr>
   </table>
   <p class="small" style="margin-top:14px">Precios de lista aproximados, regiones de Estados Unidos, noviembre de 2026. Bajan con el volumen y cambian por región.</p>
   <p class="fragment" style="margin-top:34px">Y <b>cada petición también se cobra</b>: en S3, $0,0004 por cada 1 000 GET, aunque estés en la misma región.</p>
   <div class="foot"></div>
   <aside class="notes">
-Dos clics.
+Un clic.
 
 La tabla: las tres grandes cobran parecido. Guardar, unos 2 centavos por GB al mes. Salir a internet, de 9 a 12 centavos por GB, cuatro a seis veces más. Dentro de la misma región, la salida es gratis en todas.
 
-Clic 1: Cloudflare R2 compite justo en eso: no cobra la salida. Hugging Face tampoco cobra por bajar datasets públicos.
-
-Clic 2: el detalle que se olvida: cada GET se cobra aparte. En S3 Standard, $0,0004 por cada mil, en cualquier región. Una petición no cuesta nada; millones, sí. Lo vemos en el ejemplo siguiente.
+Clic 1: el detalle que se olvida: cada GET se cobra aparte. En S3 Standard, $0,0004 por cada mil, en cualquier región. Una petición no cuesta nada; millones, sí. Lo vemos en el ejemplo siguiente.
 
 Los precios son de lista y aproximados (los saqué de las páginas de precios y comparadores de noviembre de 2026). Bajan si guardas o sacas mucho, y cambian por región: en São Paulo, guardar en S3 cuesta casi el doble.
   </aside>
