@@ -32,7 +32,8 @@ css = ("/* Fuentes incluidas (Inter, Space Grotesk, JetBrains Mono · licencia S
        + "\n".join(reglas))
 
 for fuente, salida in [('clase-01.src.html', 'clase-01/slides.html'),
-                       ('clase-02.src.html', 'clase-02/slides.html')]:
+                       ('clase-02.src.html', 'clase-02/slides.html'),
+                       ('clase-04.src.html', 'clase-04/slides.html')]:
     with open(os.path.join(AQUI, fuente), encoding='utf-8') as f:
         html = f.read()
     assert html.count('/*@FONTS@*/') == 1

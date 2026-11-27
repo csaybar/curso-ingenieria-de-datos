@@ -1,0 +1,1757 @@
+<!doctype html>
+<!--
+  Curso taller «Ingeniería de datos para la investigación:
+  procesamiento de imágenes satelitales con deep learning»
+  Clase 4 · Cesar Aybar
+
+  Un solo archivo HTML: funciona sin internet en Chrome, Edge o Firefox.
+
+  Teclas:
+    → / Espacio / AvPág   siguiente (primero las animaciones de la slide)
+    ← / RePág             anterior
+    S                     ventana del orador (notas, siguiente slide, reloj)
+    O                     ver todas las slides
+    F                     pantalla completa
+    B                     pantalla en negro
+    número + Enter        ir a una slide
+    D                     lápiz para marcar (Z deshace, C borra)
+    Ctrl+P                guardar como PDF (márgenes: ninguno; gráficos de fondo: sí)
+
+  Para editar: cada slide es un <section class="slide">; las notas del orador
+  van en <aside class="notes">. Lo que aparece con un clic lleva class="fragment"
+  (data-step agrupa varios en el mismo clic). Colores y fuentes en :root.
+-->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ingeniería de datos · Clase 4</title>
+<meta name="description" content="Curso taller Ingeniería de datos para la investigación: procesamiento de imágenes satelitales con deep learning. Clase 4.">
+<style>
+/* ---------- Colores y fuentes ---------- */
+:root {
+  --ink: #1A1A1A;
+  --muted: #555B61;
+  --line: #D6D6D6;
+  --bg: #FFFFFF;
+  --soft: #F2F1EE;
+  --navy: #15222E;
+  --paper: #F5F3EE;
+  --accent: #D9692A;
+  --accent-text: #A84B15;
+  --accent-bright: #E8803F;
+  --accent-soft: #F6DDCB;
+  --blue: #2D6A9F;
+  --blue-soft: #C9DBEC;
+  --slate: #8796A5;
+  --platter: #D5DCE3;
+  --f-head: 'Space Grotesk', 'Segoe UI', Arial, sans-serif;
+  --f-text: 'Inter', 'Segoe UI', Arial, sans-serif;
+  --f-mono: 'JetBrains Mono', Consolas, 'Courier New', monospace;
+}
+
+/* ---------- Motor ---------- */
+html, body { margin: 0; height: 100%; overflow: hidden; background: #0B1218; }
+body { font-family: var(--f-text); color: var(--ink); -webkit-font-smoothing: antialiased; }
+.deck { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; transform: translate(-50%, -50%) scale(var(--scale, 0.5)); }
+.frame { position: absolute; inset: 0; }
+.slide { position: absolute; inset: 0; box-sizing: border-box; width: 1920px; height: 1080px; padding: 120px 128px 150px; overflow: hidden;
+  background: var(--bg); color: var(--ink); font-size: 32px; line-height: 1.35;
+  visibility: hidden; opacity: 0; transition: opacity .3s ease, visibility 0s linear .3s; }
+.slide.active { visibility: visible; opacity: 1; transition: opacity .3s ease; }
+.slide *, .slide *::before, .slide *::after { box-sizing: border-box; }
+.slide h1, .slide h2, .slide h3, .slide p, .slide ul, .slide ol, .slide pre { margin: 0; }
+.notes { display: none; }
+.slide.orange { padding: 128px; background: var(--accent-bright); color: var(--navy); }
+
+.fragment { opacity: 0; transform: translateY(14px); transition: opacity .45s ease, transform .45s ease; }
+.fragment.visible { opacity: 1; transform: none; }
+.tbl .fragment, .tbl .fragment.visible { transform: none; }
+
+@keyframes rise { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: none; } }
+.slide.active .rise { animation: rise .45s ease-out both; animation-delay: calc(var(--i, 0) * 90ms); }
+@keyframes spin { to { transform: rotate(360deg); } }
+.slide.active .spin { animation: spin 2.4s linear infinite; }
+@keyframes flow { to { stroke-dashoffset: -40; } }
+@keyframes grow { from { width: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .slide.active .rise, .slide.active .spin, .slide.active .flow, .slide.active .grow { animation: none; }
+}
+
+.foot { position: absolute; right: 128px; bottom: 56px; font: 24px/1 var(--f-text); color: var(--muted); }
+
+/* Lápiz (D) */
+.ink { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; pointer-events: none; z-index: 3; touch-action: none; }
+body.pen { user-select: none; -webkit-user-select: none; }
+body.pen .slide.active .ink { pointer-events: auto; cursor: crosshair; }
+.tools { position: fixed; left: 16px; bottom: 16px; display: none; gap: 8px; align-items: center; padding: 8px 10px; background: rgba(21, 34, 46, .85); z-index: 6; }
+body.pen .tools { display: flex; }
+.tools .sw { width: 28px; height: 28px; padding: 0; border: 2px solid rgba(245, 243, 238, .6); cursor: pointer; }
+.tools .sw.on { outline: 3px solid #F5F3EE; outline-offset: 2px; }
+.tools .tb { font: 600 14px/1 var(--f-text); color: #F5F3EE; background: transparent; border: 1px solid rgba(245, 243, 238, .35); padding: 7px 10px; cursor: pointer; }
+
+/* Barra de progreso, botones, negro, ayuda */
+.progress { position: fixed; left: 0; bottom: 0; height: 3px; width: 0; background: var(--accent); transition: width .3s ease; z-index: 5; }
+.nav { position: fixed; right: 16px; bottom: 16px; display: flex; gap: 6px; opacity: 0; transition: opacity .3s ease; z-index: 6; }
+body.mouse .nav { opacity: 1; }
+.nav button { font: 600 15px/1 var(--f-text); color: #F5F3EE; background: rgba(21, 34, 46, .8); border: 1px solid rgba(245, 243, 238, .25); padding: 9px 13px; cursor: pointer; }
+.nav button:hover { background: var(--accent); color: var(--navy); }
+.blackout { position: fixed; inset: 0; background: #000; display: none; z-index: 8; }
+body.black .blackout { display: block; }
+.help { position: fixed; inset: 0; display: none; place-items: center; background: rgba(11, 18, 24, .92); z-index: 9; color: #F5F3EE; }
+body.show-help .help { display: grid; }
+.help-box { background: var(--navy); padding: 32px 40px; min-width: 520px; }
+.help-box h2 { font: 600 26px/1.2 var(--f-head); margin: 0 0 16px; }
+.help-box table { border-collapse: collapse; font-size: 17px; }
+.help-box td { padding: 5px 18px 5px 0; }
+.help-box td:first-child { font-weight: 600; color: #F29A5E; white-space: nowrap; }
+
+/* Vista general (O) */
+body.overview { overflow: auto; }
+body.overview .deck { position: static; transform: none; width: auto; height: auto; display: grid; grid-template-columns: repeat(auto-fill, 384px); gap: 20px; padding: 28px; justify-content: center; }
+body.overview .frame { position: relative; inset: auto; width: 384px; height: 216px; overflow: hidden; cursor: pointer; outline: 3px solid transparent; outline-offset: 3px; }
+body.overview .frame.current { outline-color: var(--accent); }
+body.overview .slide { visibility: visible; opacity: 1; transform: scale(.2); transform-origin: 0 0; transition: none; }
+body.overview .rise, body.overview .spin, body.overview .flow, body.overview .grow { animation: none !important; }
+body.overview .fragment { opacity: 1; transform: none; transition: none; }
+body.overview .progress, body.overview .nav, body.overview .tools { display: none; }
+
+/* Ventana del orador (S) */
+.speaker-root, .speaker-root body { overflow: auto; height: auto; }
+body.speaker { background: #0B1218; color: #E9ECEF; padding: 22px 26px; box-sizing: border-box; }
+.sp-top { display: flex; justify-content: space-between; align-items: center; gap: 24px; font: 600 18px/1.2 var(--f-text); margin: 0 0 18px; }
+.sp-title { flex: 1; font: 600 20px/1.2 var(--f-head); color: #F5F3EE; }
+.sp-clock { display: flex; align-items: center; gap: 12px; }
+.sp-time { font: 600 30px/1 var(--f-mono); color: #F29A5E; }
+.sp-now { color: #B9C6D2; }
+.sp-clock button { font: 600 13px/1 var(--f-text); color: #F5F3EE; background: #213240; border: 1px solid #3A4D5C; padding: 7px 10px; cursor: pointer; }
+.sp-grid { display: flex; gap: 24px; align-items: flex-start; flex-wrap: wrap; }
+.sp-label { font: 600 13px/1 var(--f-text); letter-spacing: 1px; color: #B9C6D2; margin: 0 0 8px; }
+.sp-view { position: relative; width: 576px; height: 324px; overflow: hidden; outline: 2px solid var(--accent); background: #000; }
+.sp-small { width: 384px; height: 216px; outline-color: #3A4D5C; }
+.sp-view .slide { visibility: visible; opacity: 1; transform: scale(.3); transform-origin: 0 0; transition: none; }
+.sp-small .slide { transform: scale(.2); }
+.sp-steps { font: 600 15px/1.3 var(--f-text); color: #F29A5E; margin: 10px 0 0; }
+.sp-notes { margin: 22px 0 0; max-width: 1100px; font: 22px/1.5 var(--f-text); color: #E9ECEF; white-space: pre-line; }
+.speaker .rise, .speaker .spin, .speaker .flow, .speaker .grow { animation: none !important; }
+.speaker .fragment { transition: none; }
+
+/* PDF (Ctrl+P) */
+@media print {
+  @page { size: 1920px 1080px; margin: 0; }
+  html, body { height: auto; overflow: visible; background: none; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .deck { position: static; transform: none; width: 1920px; height: auto; display: block; padding: 0; }
+  .frame { position: relative; inset: auto; width: 1920px; height: 1080px; overflow: hidden; break-after: page; page-break-after: always; outline: none; }
+  .frame:last-child { break-after: auto; page-break-after: auto; }
+  .slide { visibility: visible; opacity: 1; transform: none; transition: none; }
+  .rise, .spin, .flow, .grow { animation: none !important; }
+  .fragment { opacity: 1; transform: none; transition: none; }
+  .race-fill { width: 100% !important; }
+  .race-time { opacity: 1 !important; }
+  .progress, .nav, .blackout, .help, .tools { display: none !important; }
+}
+
+/* ---------- Estilos de las slides ---------- */
+.title { font: 600 64px/1.1 var(--f-head); letter-spacing: -1px; margin: 0 0 52px !important; }
+.lead { font-size: 34px; color: var(--muted); margin: -26px 0 44px !important; max-width: 1500px; }
+.muted { color: var(--muted); }
+.small { font-size: 24px; color: var(--muted); }
+.bul { padding-left: 1.1em; line-height: 1.4; }
+.bul li + li { margin-top: 20px; }
+.bul b, .num-list b { font-weight: 600; }
+.num-list { padding-left: 1.4em; line-height: 1.4; }
+.num-list li + li { margin-top: 22px; }
+.num-list li::marker { font-weight: 600; color: var(--accent-text); }
+.code { font: 24px/1.5 var(--f-mono); background: var(--soft); padding: 22px 28px; white-space: pre; color: var(--ink); }
+.code .c { color: #6B7178; }
+.next { position: absolute; left: 128px; bottom: 56px; font-size: 24px; color: var(--muted); }
+
+/* Portada */
+.cover-wrap { height: 100%; display: flex; flex-direction: column; justify-content: space-between; }
+.cover-kicker { font: 600 30px/1.2 var(--f-head); margin: 0 0 24px !important; }
+.cover-title { font: 700 84px/1.04 var(--f-head); letter-spacing: -2px; max-width: 1600px; }
+.cover-class { font: 600 44px/1.2 var(--f-head); margin-top: 48px !important; }
+.cover-class span { display: block; font-weight: 500; font-size: 36px; margin-top: 8px; }
+.cover-meta { display: flex; justify-content: space-between; align-items: flex-end; padding-top: 28px; border-top: 3px solid var(--navy); font-size: 28px; }
+.cover-meta b { font: 600 34px/1.2 var(--f-head); }
+
+/* Slides naranjas */
+.orange .eyebrow { font: 600 24px/1.2 var(--f-mono); letter-spacing: 3px; text-transform: uppercase; margin: 0 0 16px !important; }
+.st-title { font: 700 120px/1 var(--f-head); letter-spacing: -3px; margin: 0 0 80px !important; }
+.chain { display: flex; align-items: center; gap: 18px; margin: 0 0 64px; }
+.link { width: 196px; padding: 24px 0; border: 3px solid var(--navy); background: var(--paper); font: 600 30px/1.2 var(--f-mono); text-align: center; color: var(--navy); }
+.link.gpu { background: var(--navy); color: var(--paper); }
+.arrow { font: 44px/1 var(--f-mono); }
+.st-sub { font-size: 44px; line-height: 1.25; max-width: 1400px; }
+.chain.focus .link { opacity: .45; background: var(--paper); color: var(--navy); }
+.chain.focus .link.on { opacity: 1; background: var(--navy); color: var(--paper); }
+.chain.focus .arrow { opacity: .45; }
+
+/* Tres números */
+.term-row { display: grid; grid-template-columns: 330px 1fr; align-items: baseline; gap: 40px; padding: 30px 0; border-top: 2px solid var(--line); }
+.term-row:last-child { border-bottom: 2px solid var(--line); }
+.term { font: 600 52px/1.1 var(--f-head); }
+.term-d span { display: block; font-size: 28px; color: var(--muted); margin-top: 6px; }
+
+/* Tablas */
+.tbl { width: 100%; border-collapse: collapse; font-size: 28px; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.tbl th { text-align: left; font-weight: 700; padding: 10px 16px 12px; border-bottom: 3px solid var(--ink); vertical-align: bottom; }
+.tbl td { padding: 14px 16px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.tbl .num { text-align: right; white-space: nowrap; }
+.tbl .hl { color: var(--accent-text); font-weight: 700; }
+.tbl .mono { font-family: var(--f-mono); font-size: 26px; }
+.tbl .strong { font-weight: 600; }
+
+/* Diagramas */
+.diag { display: grid; grid-template-columns: 820px 1fr; gap: 64px; align-items: center; }
+.diag svg { display: block; width: 820px; height: 600px; }
+.svg-lbl { font-family: var(--f-text); font-size: 26px; font-weight: 600; fill: var(--ink); }
+.svg-lbl-light { font-family: var(--f-text); font-size: 26px; font-weight: 600; fill: #FFFFFF; }
+.steps-txt p + p { margin-top: 28px; }
+.steps-txt .big { font: 600 40px/1.2 var(--f-head); }
+.arm { transform-box: view-box; transform-origin: 690px 500px; transition: transform 1s cubic-bezier(.5, 0, .3, 1); }
+.fragment.arm { opacity: 1; transform: rotate(10deg); }
+.fragment.arm.visible { transform: rotate(0deg); }
+.ssd-svg { display: block; width: 1664px; height: 320px; margin-bottom: 44px; }
+.fragment.chan { opacity: 1; transform: none; }
+.chan path { stroke-dasharray: 12 8; }
+.slide.active .chan.visible path { animation: flow .8s linear infinite; }
+
+/* Barras de las conexiones */
+.pipe-row { display: grid; grid-template-columns: 360px 1060px 1fr; align-items: center; padding: 18px 0; border-top: 1px solid var(--line); }
+.pipe-row:last-of-type { border-bottom: 1px solid var(--line); }
+.pipe-name { font-weight: 600; }
+.pipe-sub { font-size: 24px; color: var(--muted); }
+.pipe-bar { height: 48px; background: var(--blue); }
+.pipe-bar.slow { background: var(--slate); }
+.slide.active .pipe-bar { animation: grow 1.4s cubic-bezier(.2, .7, .2, 1) both; animation-delay: calc(var(--i, 0) * 250ms); }
+.pipe-val { font-weight: 600; text-align: right; white-space: nowrap; }
+
+/* Carrera de copia */
+.race-group + .race-group { margin-top: 40px; }
+.race-h { font: 600 34px/1.2 var(--f-head); margin: 0 0 14px !important; }
+.race-row { display: grid; grid-template-columns: 260px 1fr 190px; gap: 24px; align-items: center; margin: 12px 0; }
+.race-track { height: 36px; background: var(--soft); }
+.race-fill { height: 36px; width: 0; background: var(--navy); }
+.race-fill.hot { background: var(--accent); }
+.fragment.race { opacity: 1; transform: none; }
+.race.visible .race-fill { width: 100%; transition: width var(--t) linear; }
+.race-time { opacity: 0; font-weight: 700; text-align: right; white-space: nowrap; }
+.race.visible .race-time { opacity: 1; transition: opacity .2s linear var(--t); }
+
+/* COG */
+.cog { display: grid; grid-template-columns: 520px 1fr; gap: 72px; align-items: start; }
+.cog svg { display: block; width: 520px; height: 580px; }
+.cog-txt p + p { margin-top: 24px; }
+.cog-txt .code { margin-top: 36px; }
+
+/* Quién mueve los datos del disco a la RAM */
+.mover { display: grid; grid-template-columns: 1000px 1fr; gap: 64px; align-items: start; }
+.mover svg { display: block; width: 1000px; height: 620px; }
+.mover-txt { font-size: 28px; line-height: 1.35; }
+.mover-txt p + p { margin-top: 22px; }
+.mover-txt p.fragment { display: grid; grid-template-columns: 40px 1fr; }
+.mover-txt .n { font-weight: 700; color: var(--accent-text); }
+.mover-txt .code { font-size: 24px; padding: 12px 18px; margin-bottom: 8px; }
+.dma path { stroke-dasharray: 18 12; }
+.slide.active .dma.visible path { animation: flow .8s linear infinite; }
+
+/* Barra de lo que ocupa la RAM */
+.ramstack { display: flex; height: 120px; border: 3px solid var(--ink); overflow: hidden; }
+.rs-seg { height: 100%; }
+.rs-labels { display: flex; margin-top: 16px; font-size: 26px; line-height: 1.3; }
+.rs-labels > div { padding-right: 16px; }
+
+/* Salida de terminal */
+.term-out { font: 26px/1.5 var(--f-mono); background: #1A1A1A; color: #E8E8E8; padding: 24px 30px; margin-top: 36px; white-space: pre; }
+
+/* Pasos numerados junto a un diagrama */
+.mover-txt p.step-p { display: grid; grid-template-columns: 40px 1fr; }
+
+/* Línea de tiempo CPU / GPU */
+.tl + .tl { margin-top: 40px; }
+.tl-h { display: flex; justify-content: space-between; font: 600 32px/1.2 var(--f-head); margin: 0 0 12px !important; }
+.tl-h span { font: 700 30px/1.2 var(--f-text); color: var(--accent-text); }
+.lane { display: grid; grid-template-columns: 220px 1fr; align-items: center; margin: 8px 0; }
+.lane-name { font-size: 26px; color: var(--muted); }
+.lane-track { position: relative; height: 46px; background: #E9E9E9; }
+.blk { position: absolute; top: 0; height: 46px; display: flex; align-items: center; justify-content: center; font: 600 24px/1 var(--f-text); color: #FFFFFF; opacity: 0; transform-origin: left center; }
+.blk.cpu { background: var(--accent); }
+.blk.gpu { background: var(--blue); }
+@keyframes blk { from { opacity: 0; transform: scaleX(.15); } to { opacity: 1; transform: none; } }
+.tl.visible .blk { animation: blk .35s ease-out both; animation-delay: var(--d); }
+body.overview .blk, .speaker .blk { opacity: 1; animation: none !important; }
+@media print { .blk { opacity: 1 !important; animation: none !important; } }
+
+/* num_workers */
+.wk { position: relative; }
+.wk-line { position: absolute; top: -6px; bottom: -6px; left: 1208px; border-left: 3px dashed var(--accent); z-index: 1; }
+.wk-line span { position: absolute; top: -40px; left: -110px; white-space: nowrap; font: 700 24px/1 var(--f-text); color: var(--accent-text); }
+
+/* Paneles de terminal */
+.panels { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: start; }
+.panel-cap { font-size: 26px; color: var(--muted); margin: 0 0 10px !important; }
+
+/* Carriles PCIe */
+.lanes path { stroke-dasharray: 14 10; }
+.slide.active .lanes.visible path { animation: flow .8s linear infinite; }
+.pipe-bar.hot { background: var(--accent); }
+
+/* VRAM */
+.vram-svg { display: block; width: 1664px; height: 540px; }
+.act-blocks { display: flex; gap: 4px; padding: 6px 4px; background: #FFFFFF; }
+.act-blocks div { flex: 1; background: var(--accent); }
+.legend { display: flex; flex-wrap: wrap; gap: 24px 48px; margin-top: 24px; font-size: 26px; line-height: 1.3; }
+.legend > div { display: flex; align-items: flex-start; gap: 12px; }
+.formula-big { font: 600 34px/1.3 var(--f-mono); }
+
+/* ===== v8: componentes nuevos ===== */
+.fragment { transition-delay: var(--dl, 0s); }
+.fragment.play { opacity: 1; transform: none; }
+
+/* Etapas del núcleo */
+.lane-s { margin: 6px 0; }
+.lane-s .lane-track, .lane-s .blk { height: 40px; }
+.blk.s1 { background: var(--slate); }
+.blk.s2 { background: var(--blue); }
+.blk.s3 { background: var(--accent); }
+.blk.s4 { background: var(--navy); }
+.stage-key { display: flex; flex-wrap: wrap; gap: 12px 36px; font-size: 26px; margin-top: 26px !important; }
+.stage-key span { display: inline-flex; align-items: center; gap: 10px; }
+.stage-key i { display: inline-block; width: 24px; height: 24px; }
+
+/* Esperando un dato de la RAM */
+@property --c { syntax: '<integer>'; inherits: true; initial-value: 0; }
+.wait-row { display: grid; grid-template-columns: 300px 1fr 300px; align-items: center; margin-top: 30px; }
+.w-box { height: 200px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; border: 3px solid var(--ink); background: var(--soft); }
+.w-box b { font: 600 48px/1.1 var(--f-head); }
+.w-box span { font-size: 28px; color: var(--muted); }
+.w-track { position: relative; height: 6px; background: var(--line); margin: 0 30px; }
+.w-dot { position: absolute; right: 0; top: -27px; width: 60px; height: 60px; background: var(--accent); }
+@keyframes travel { to { transform: translateX(-944px); } }
+.slide.active .play.visible .w-dot { animation: travel 2.5s linear both; }
+.cyc-row { display: flex; align-items: baseline; justify-content: center; gap: 28px; margin-top: 56px; }
+.cyc { font: 700 120px/1 var(--f-mono); color: var(--accent-text); min-width: 300px; text-align: right; }
+.cyc::before { counter-reset: c var(--c); content: counter(c); }
+@keyframes count { from { --c: 0; } to { --c: 400; } }
+.slide.active .play.visible .cyc { animation: count 2.5s linear both; }
+.cyc-l { font-size: 36px; }
+body.overview .cyc, .speaker .cyc { --c: 400; animation: none !important; }
+@media print { .cyc { --c: 400; animation: none !important; } .w-dot { transform: translateX(-944px); } }
+
+/* Anillos de caché */
+.mover.rings { grid-template-columns: 760px 1fr; }
+.mover.rings svg { width: 760px; height: 620px; }
+
+/* Acierto y fallo */
+.hm { display: grid; grid-template-columns: 220px repeat(5, 1fr); gap: 20px 24px; align-items: center; }
+.hm-box { position: relative; height: 150px; display: flex; justify-content: center; padding-top: 16px; border: 3px solid var(--ink); background: var(--soft); font: 600 40px/1 var(--f-head); }
+.hm-core { align-items: center; padding-top: 0; background: var(--navy); border-color: var(--navy); color: #FFFFFF; }
+.hm-ram { background: var(--slate); border-color: var(--slate); color: #FFFFFF; }
+.hm-copy { position: absolute; left: 50%; bottom: 18px; width: 56px; height: 40px; margin-left: -28px; background: var(--accent); }
+.hm-lbl { font-weight: 600; }
+.hm-tag { text-align: center; font-weight: 600; padding: 12px 0; }
+.hm-tag.miss { color: var(--muted); background: #ECECEC; }
+.hm-tag.hit { color: #FFFFFF; background: var(--accent); }
+.hm-time { grid-column: 2 / -1; font-size: 30px; color: var(--muted); }
+.hm-time.r2 { grid-column: 4 / -1; }
+
+/* Líneas de 64 bytes */
+.ln { display: grid; grid-template-columns: 110px 1fr; row-gap: 12px; align-items: center; margin-top: 8px; }
+.ln-lbl { font-weight: 600; }
+.ln-strip { display: grid; grid-template-columns: repeat(32, 1fr); gap: 3px; }
+.ln-c { position: relative; height: 60px; display: flex; align-items: center; justify-content: center; background: #F6EFE6; border: 1px solid var(--line); font: 500 24px/1 var(--f-mono); }
+.ln-c:nth-child(n+17) { background: #EEF2F6; }
+.ln-miss, .ln-hit { position: absolute; inset: 0; }
+.ln-miss { border: 4px solid var(--accent); background: rgba(217, 105, 42, .3); }
+.ln-hit { background: rgba(45, 106, 159, .5); }
+.ln-brk { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; }
+.ln-brk span { border-top: 3px solid var(--ink); text-align: center; font-size: 24px; color: var(--muted); padding-top: 6px; }
+.ln-cache { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; min-height: 60px; outline: 2px dashed var(--line); }
+.ln-slot { height: 60px; display: flex; align-items: center; justify-content: center; background: var(--blue-soft); border: 2px solid var(--blue); font: 600 26px/1 var(--f-mono); }
+.ln-slot.pre { background: var(--accent-soft); border-color: var(--accent); }
+.ln-steps { margin-top: 40px; }
+.ln-steps p + p { margin-top: 14px; }
+
+/* Por filas vs. por columnas */
+.rc { display: grid; grid-template-columns: 1fr 1fr; gap: 64px; }
+.rc-h { font: 600 34px/1.2 var(--f-head); margin: 0 0 12px !important; }
+.rc-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; }
+.rc-grid i { position: relative; height: 40px; display: flex; align-items: center; justify-content: center; background: var(--soft); border: 1px solid var(--line); font: 500 24px/1 var(--f-mono); font-style: normal; }
+.rc-grid b, .rc-mem b { position: absolute; inset: 0; background: rgba(217, 105, 42, .6); }
+.rc-mem-l { font-size: 24px; color: var(--muted); margin: 14px 0 6px !important; }
+.rc-mem { display: grid; grid-template-columns: repeat(48, 1fr); gap: 1px; }
+.rc-mem i { position: relative; height: 26px; background: var(--soft); border: 1px solid var(--line); }
+.rc-cap { margin-top: 12px !important; font-weight: 600; }
+.race-row.rc-race { grid-template-columns: 220px 1fr 140px; }
+.race-row.pc-race { grid-template-columns: 460px 1fr 170px; }
+
+/* Swap */
+.swap { display: grid; grid-template-columns: 1fr 220px 1fr; gap: 24px; align-items: center; }
+.sw-title { font: 600 34px/1.2 var(--f-head); margin: 0 0 12px !important; }
+.sw-box { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-content: start; min-height: 344px; padding: 14px; border: 3px solid var(--ink); background: var(--soft); }
+.sw-blk { position: relative; height: 66px; display: flex; align-items: center; justify-content: center; background: var(--blue); color: #FFFFFF; font-weight: 600; }
+.sw-blk.out { background: var(--slate); }
+.sw-ghost { position: absolute; inset: 0; background: #FFFFFF; border: 3px dashed var(--slate); }
+.sw-mid { text-align: center; color: var(--muted); font-size: 26px; }
+.sw-arrow { font: 600 72px/1 var(--f-mono); color: var(--accent); }
+
+/* DRAM */
+.dram-wrap { display: grid; grid-template-columns: 900px 1fr; gap: 64px; align-items: start; }
+.dram-fig { position: relative; padding: 8px 0 0 8px; }
+.dram, .dram-buf { display: grid; grid-template-columns: repeat(16, 48px); gap: 8px; }
+.dram i, .dram-buf i { width: 48px; height: 48px; border: 3px solid var(--slate); background: #FFFFFF; }
+.dram i.on, .dram-buf i.on { background: var(--blue); border-color: var(--blue); }
+.dram-row { position: absolute; left: 0; top: 112px; width: 904px; height: 64px; border: 4px solid var(--accent); }
+.dram-sweep { position: absolute; left: 0; top: 0; width: 904px; height: 64px; background: rgba(217, 105, 42, .22); }
+@keyframes sweep { from { transform: translateY(0); } to { transform: translateY(392px); } }
+.slide.active .dram-sweep.visible { animation: sweep 2.4s linear infinite; }
+.dram-cap { font-size: 24px; color: var(--muted); margin: 24px 0 8px !important; }
+.dram-buf { width: 904px; margin-left: -8px; padding: 6px; border: 3px solid var(--accent); }
+@media print { .dram-sweep { display: none; } }
+body.overview .dram-sweep, .speaker .dram-sweep { animation: none !important; }
+
+/* Bus de memoria y gráfico final */
+.bus-svg { display: block; width: 1664px; height: 560px; }
+.sum-svg { display: block; width: 1664px; height: 690px; }
+
+/* ¿Por qué tantos archivos son más lentos? */
+.osw { display: grid; grid-template-columns: 760px 1fr; gap: 64px; align-items: start; }
+.os { border: 3px solid var(--navy); }
+.os-head { display: flex; justify-content: space-between; align-items: center; padding: 16px 22px; background: var(--navy); color: #FFFFFF; font: 600 34px/1.2 var(--f-head); }
+.os-load { display: flex; align-items: center; gap: 12px; font: 500 24px/1 var(--f-text); }
+.os-meter { width: 180px; height: 22px; background: #3A4D5C; }
+.os-meter i { display: block; height: 100%; width: 8%; background: var(--accent-bright); transition: width 2.5s ease; }
+.os.visible .os-meter i { width: 96%; }
+.os-cap { font-size: 26px; color: var(--muted); padding: 14px 22px 4px; }
+.os-steps { position: relative; padding: 0 22px; }
+.os-steps p { position: relative; height: 54px; display: flex; align-items: center; padding: 0 14px; font-size: 28px; border-bottom: 1px solid var(--line); z-index: 1; }
+.os-steps p.useful { background: var(--blue-soft); font-weight: 600; }
+.os-hl { position: absolute; left: 22px; right: 22px; top: 0; height: 54px; background: rgba(217, 105, 42, .35); opacity: 0; }
+@keyframes oshl { to { transform: translateY(378px); } }
+.slide.active .os.visible .os-hl { opacity: 1; animation: oshl .84s steps(7, end) infinite; }
+.os-count { padding: 18px 22px 20px; font-size: 30px; }
+.fcount { font: 700 44px/1 var(--f-mono); color: var(--accent-text); }
+.fcount::before { counter-reset: c var(--c); content: counter(c); }
+@keyframes countf { from { --c: 0; } to { --c: 100000; } }
+.slide.active .os.visible .fcount { animation: countf 12s linear both; }
+body.overview .fcount, .speaker .fcount { --c: 100000; animation: none !important; }
+body.overview .os-hl, .speaker .os-hl { animation: none !important; }
+@media print { .fcount { --c: 100000; animation: none !important; } .os-hl { display: none; } .os-meter i { width: 96%; } }
+.ov-h { display: flex; justify-content: space-between; align-items: baseline; font: 600 30px/1.2 var(--f-head); margin: 0 0 12px !important; }
+.ov-h span { font: 600 24px/1.2 var(--f-text); color: var(--accent-text); }
+.ov-track { height: 64px; background: var(--soft); margin-bottom: 40px; }
+.ov-bar { height: 100%; width: 100%; }
+.ov-bar.one { background: linear-gradient(to right, var(--accent) 0 8px, var(--blue) 8px); }
+.ov-bar.many { background: repeating-linear-gradient(to right, var(--accent) 0 15px, var(--blue) 15px 21px); }
+@keyframes ovgrow { from { width: 0; } }
+.slide.active .ovg.visible .ov-bar { animation: ovgrow 2s linear both; }
+.ov-key { display: flex; gap: 36px; font-size: 26px; }
+.ov-key span { display: inline-flex; align-items: center; gap: 10px; }
+.ov-key i { display: inline-block; width: 24px; height: 24px; }
+.ov-txt { margin-top: 48px !important; }
+
+/* La caja vs. la copia real */
+.cj-track { display: flex; align-items: center; height: 60px; padding: 4px; border: 2px dashed var(--slate); }
+.cj-track .pipe-bar { height: 48px; }
+.pipe-bar.cj-ext { background: var(--blue-soft); }
+
+/* Acceso secuencial y aleatorio */
+.ra-h { font: 600 32px/1.2 var(--f-head); margin: 0 0 12px !important; }
+.ra-strip { display: grid; grid-template-columns: repeat(24, 60px); gap: 6px; }
+.ra-c { position: relative; height: 60px; display: flex; align-items: center; justify-content: center; background: var(--soft); border: 1px solid var(--line); font: 500 24px/1 var(--f-mono); }
+.ra-on { position: absolute; inset: 0; background: rgba(217, 105, 42, .55); }
+.ra-cap { margin-top: 12px !important; color: var(--muted); }
+.ra-svg { display: block; width: 1584px; height: 110px; margin-bottom: -6px; }
+.ra-arc { fill: none; stroke: var(--accent); stroke-width: 4; stroke-dasharray: 100; stroke-dashoffset: 100; transition: stroke-dashoffset .45s ease, opacity .2s ease; transition-delay: var(--dl, 0s); }
+.ra-arc.visible { stroke-dashoffset: 0; transform: none; }
+.ra-cost { display: grid; grid-template-columns: repeat(3, 1fr); gap: 48px; margin-top: 22px; border-top: 2px solid var(--line); padding-top: 22px; }
+.ra-dev { font-weight: 600; }
+.ra-n { font: 700 48px/1.1 var(--f-mono); color: var(--accent-text); margin: 4px 0 !important; }
+.ra-why { font-size: 26px; color: var(--muted); }
+body.overview .ra-arc, .speaker .ra-arc { stroke-dashoffset: 0; }
+@media print { .ra-arc { stroke-dashoffset: 0; } }
+
+/* Acceso aleatorio: disco duro vs. SSD */
+.rand2 { display: grid; grid-template-columns: 1fr 1fr; gap: 64px; }
+.r2-h { font: 600 32px/1.2 var(--f-head); margin: 0 0 10px !important; }
+.r2-svg { display: block; width: 680px; height: 447px; }
+.r2-t { font-size: 28px; margin-top: 12px !important; }
+.r2-t .ms { font: 700 44px/1 var(--f-mono); color: var(--accent-text); }
+.ms60::before { counter-reset: c var(--c); content: counter(c); }
+.ms60 { --c: 60; }
+@keyframes c60 { 0% { --c: 0; } 66.67%, 100% { --c: 60; } }
+.slide.active .rand2 .ms60 { animation: c60 9s steps(6, end) infinite; }
+.hd-arm { transform-box: view-box; transform-origin: 640px 450px; transform: rotate(2deg); }
+@keyframes hdseek {
+  0.00% { transform: rotate(0deg); }
+  4.44% { transform: rotate(-8deg); }
+  11.11% { transform: rotate(-8deg); }
+  15.56% { transform: rotate(12deg); }
+  22.22% { transform: rotate(12deg); }
+  26.67% { transform: rotate(-4deg); }
+  33.33% { transform: rotate(-4deg); }
+  37.78% { transform: rotate(6deg); }
+  44.44% { transform: rotate(6deg); }
+  48.89% { transform: rotate(-12deg); }
+  55.56% { transform: rotate(-12deg); }
+  60.00% { transform: rotate(2deg); }
+  95.56% { transform: rotate(2deg); }
+  100.00% { transform: rotate(0deg); }
+}
+.slide.active .rand2 .hd-arm { animation: hdseek 9s linear infinite; }
+.hd-ring { fill: none; stroke: var(--accent); stroke-width: 6; }
+@keyframes ring1 { 0%, 4.04% { opacity: 0; } 4.44%, 95.5% { opacity: 1; } 97%, 100% { opacity: 0; } }
+.slide.active .rand2 .r1 { animation: ring1 9s linear infinite; }
+@keyframes ring2 { 0%, 15.16% { opacity: 0; } 15.56%, 95.5% { opacity: 1; } 97%, 100% { opacity: 0; } }
+.slide.active .rand2 .r2 { animation: ring2 9s linear infinite; }
+@keyframes ring3 { 0%, 26.27% { opacity: 0; } 26.67%, 95.5% { opacity: 1; } 97%, 100% { opacity: 0; } }
+.slide.active .rand2 .r3 { animation: ring3 9s linear infinite; }
+@keyframes ring4 { 0%, 37.38% { opacity: 0; } 37.78%, 95.5% { opacity: 1; } 97%, 100% { opacity: 0; } }
+.slide.active .rand2 .r4 { animation: ring4 9s linear infinite; }
+@keyframes ring5 { 0%, 48.49% { opacity: 0; } 48.89%, 95.5% { opacity: 1; } 97%, 100% { opacity: 0; } }
+.slide.active .rand2 .r5 { animation: ring5 9s linear infinite; }
+@keyframes ring6 { 0%, 59.60% { opacity: 0; } 60.00%, 95.5% { opacity: 1; } 97%, 100% { opacity: 0; } }
+.slide.active .rand2 .r6 { animation: ring6 9s linear infinite; }
+.rand2 .lanes path { animation: none; }
+.slide.active .rand2 .lanes path { animation: flow .8s linear infinite; }
+@keyframes tokfly {
+  0%, 3.3% { opacity: 0; transform: translate(var(--dx), var(--dy)); }
+  3.6% { opacity: 1; transform: translate(var(--dx), var(--dy)); }
+  8.5%, 95.5% { opacity: 1; transform: none; }
+  97%, 100% { opacity: 0; transform: none; }
+}
+.slide.active .rand2 .tok { animation-name: tokfly; animation-duration: 9s; animation-timing-function: ease-in-out; animation-iteration-count: infinite; }
+@keyframes ssdok { 0%, 10% { opacity: 0; } 11.5%, 95.5% { opacity: 1; } 97%, 100% { opacity: 0; } }
+.slide.active .rand2 .ssd-done { animation: ssdok 9s linear infinite; }
+body.overview .rand2 *, .speaker .rand2 * { animation: none !important; }
+@media print { .rand2 * { animation: none !important; } }
+
+/* El sistema operativo entre el programa y el NVMe */
+.osn { position: relative; }
+.osn-m { position: absolute; }
+.osn .mb { display: none; }
+.osn-m.visible ~ * .ma { display: none; }
+.osn-m.visible ~ * .mb { display: inline; }
+.osn-mode { font-size: 32px; color: var(--muted); margin: -12px 0 22px !important; }
+.osn-mode b { color: var(--ink); }
+.osn-prog { display: flex; justify-content: space-between; align-items: center; height: 80px; padding: 0 28px; border: 3px solid var(--ink); background: var(--soft); font: 600 30px/1 var(--f-head); }
+.osn-cnt { font: 400 28px/1 var(--f-text); }
+.osn-cnt b { font: 700 40px/1 var(--f-mono); color: var(--accent-text); }
+.osn-c::before { counter-reset: c var(--c); content: counter(c); }
+.osn-c { --c: 1; }
+@keyframes osncnt { from { --c: 1; } to { --c: 49; } }
+.slide.active .osn-m.visible ~ * .osn-c { animation: osncnt 60s steps(48, end) forwards; }
+.osn-link { display: block; width: 1664px; height: 70px; }
+.osn-f { stroke-dasharray: 12 8; }
+.slide.active .osn-f { animation: flow .8s linear infinite; }
+.slide.active .osn-data { animation-duration: .3s; }
+.osn-os { background: var(--navy); color: #FFFFFF; padding: 22px 28px 28px; }
+.osn-head { display: flex; justify-content: space-between; align-items: center; font: 600 34px/1 var(--f-head); margin-bottom: 22px; }
+.osn-load { display: flex; align-items: center; gap: 14px; font: 400 26px/1 var(--f-text); }
+.osn-w { display: inline-block; min-width: 150px; font-weight: 700; }
+.osn-meter { display: block; width: 280px; height: 24px; background: rgba(255, 255, 255, .2); }
+.osn-meter i { display: block; height: 100%; width: var(--w, 0%); background: var(--accent-bright); transition: width 1.2s ease; }
+.slide.active .osn-os .osn-meter i { --w: 15%; }
+.slide.active .osn-nvme .osn-meter i { --w: 100%; }
+.slide.active .osn-m.visible ~ .osn-os .osn-meter i { --w: 100%; }
+.slide.active .osn-m.visible ~ .osn-nvme .osn-meter i { --w: 6%; }
+.osn-steps { position: relative; display: grid; grid-template-columns: 1fr 44px 1fr 44px 1fr 44px 1fr 44px 1fr; align-items: center; }
+.osn-steps > span { text-align: center; font-size: 30px; color: #8FA3B5; }
+.st { height: 150px; padding: 16px 18px; border: 2px solid #3E5163; background: #1F3142; font-size: 26px; line-height: 1.25; }
+.st b { display: block; font: 700 30px/1 var(--f-mono); color: var(--accent-bright); margin-bottom: 10px; }
+.osn-cur { position: absolute; left: 0; top: 0; z-index: 1; width: calc((100% - 176px) / 5); height: 150px; border: 6px solid var(--accent-bright); background: rgba(232, 128, 63, .18); opacity: 0; }
+@keyframes osncurA {
+  0% { transform: translateX(0); } 25% { transform: translateX(calc(100% + 44px)); }
+  50% { transform: translateX(calc(2 * (100% + 44px))); } 75%, 100% { transform: translateX(calc(3 * (100% + 44px))); }
+}
+@keyframes osncurB { from { transform: translateX(0); } to { transform: translateX(calc(5 * (100% + 44px))); } }
+.slide.active .osn-cur { opacity: 1; animation: osncurA 1.8s steps(1, end) .4s both; }
+.slide.active .osn-m.visible ~ .osn-os .osn-cur { animation: osncurB 1.25s steps(5, end) infinite; }
+@keyframes osnpulse { 0%, 58% { opacity: .12; } 60%, 80% { opacity: 1; } 82%, 100% { opacity: .12; } }
+.slide.active .osn-m.visible ~ .osn-low .osn-pulse { animation: osnpulse 1.25s linear infinite; }
+.osn-nvme { display: flex; justify-content: space-between; align-items: center; height: 90px; padding: 0 28px; background: var(--blue); color: #FFFFFF; font: 600 30px/1 var(--f-head); }
+body.overview .osn *, .speaker .osn * { animation: none !important; transition: none !important; }
+body.overview .osn-m ~ * .ma { display: none; }
+body.overview .osn-m ~ * .mb { display: inline; }
+body.overview .osn-os .osn-meter i { --w: 100%; }
+body.overview .osn-nvme .osn-meter i { --w: 6%; }
+@media print {
+  .osn * { animation: none !important; transition: none !important; }
+  .osn-m ~ * .ma { display: none; }
+  .osn-m ~ * .mb { display: inline; }
+  .osn-os .osn-meter i { --w: 100%; }
+  .osn-nvme .osn-meter i { --w: 6%; }
+  .osn-c { --c: 37; }
+}
+
+/* Cómo guarda un bit la RAM */
+.bt { position: relative; display: grid; grid-template-columns: 560px 1fr; gap: 56px; }
+.bt-m1, .bt-m2 { position: absolute; }
+.bt-h { font: 600 30px/1.2 var(--f-head); margin: 0 0 18px !important; }
+.bt-legend { display: flex; gap: 56px; margin-bottom: 34px; }
+.bt-legend p { margin: 10px 0 0 !important; font-size: 26px; color: var(--muted); }
+.bt-legend p span { font: 700 40px/1 var(--f-mono); color: var(--ink); margin-right: 10px; }
+.bt-big { position: relative; display: block; width: 120px; height: 120px; border: 4px solid var(--navy); overflow: hidden; }
+.bt-big b, .bt-row i b { position: absolute; left: 0; right: 0; bottom: 0; height: 100%; background: var(--blue); transform-origin: 50% 100%; }
+.bt-steps { margin: 0; padding: 0 0 0 40px; font-size: 28px; line-height: 1.35; }
+.bt-steps li { margin-bottom: 18px; }
+.bt-steps li::marker { font-weight: 700; color: var(--accent-text); }
+.bt-right { position: relative; height: 640px; }
+.bt-grid { position: absolute; top: 50px; left: 0; width: 776px; height: 440px; }
+.bt-row { display: flex; gap: 8px; height: 48px; margin-bottom: 8px; }
+.bt-row i { position: relative; display: block; width: 48px; height: 48px; border: 2px solid #5F6E7D; overflow: hidden; background: #FFFFFF; }
+.bt-buf-h { position: absolute; top: 504px; left: 0; margin: 0 !important; font-size: 26px; color: var(--muted); }
+.bt-buf { position: absolute; top: 540px; left: 0; margin: 0; }
+.bt-buf i { border-style: dashed; }
+.bt-copy { position: absolute; z-index: 2; left: 0; top: 112px; margin: 0; opacity: 0; }
+.bt-rowsel { position: absolute; left: -7px; top: 105px; width: 790px; height: 62px; border: 4px solid var(--accent); opacity: 0; }
+.bt-rowsel span, .bt-sweep span { position: absolute; left: 806px; top: 12px; white-space: nowrap; font: 700 26px/1 var(--f-text); color: var(--accent-text); }
+.bt-colsel { position: absolute; z-index: 3; left: 273px; top: 533px; width: 62px; height: 62px; border: 4px solid var(--accent); opacity: 0; }
+.bt-out { position: absolute; left: 280px; top: 598px; margin: 0 !important; font-size: 28px; opacity: 0; white-space: nowrap; }
+.bt-out b { font: 700 36px/1 var(--f-mono); color: var(--accent-text); }
+.bt-sweep { position: absolute; left: -7px; top: -4px; width: 790px; height: 56px; background: rgba(232, 128, 63, .28); opacity: 0; }
+/* Clic 1: leer una fila */
+@keyframes btcopy { 0%, 30% { opacity: 1; transform: none; } 75%, 100% { opacity: 1; transform: translateY(378px); } }
+@keyframes btshow { from { opacity: 1; } to { opacity: 1; } }
+.slide.active .bt-m1.visible ~ .bt-right .bt-rowsel { opacity: 1; transition: opacity .3s ease; }
+.slide.active .bt-m1.visible ~ .bt-right .bt-copy { animation: btcopy 1.6s ease-in-out .3s forwards; }
+.slide.active .bt-m1.visible ~ .bt-right .bt-colsel { opacity: 1; transition: opacity .3s ease 2s; }
+.slide.active .bt-m1.visible ~ .bt-right .bt-out { opacity: 1; transition: opacity .3s ease 2.3s; }
+/* Clic 2: la carga se escapa y el refresco la repone fila por fila */
+@keyframes btleak { from { transform: scaleY(1); } to { transform: scaleY(.35); } }
+@keyframes btsweep { from { transform: translateY(0); } to { transform: translateY(448px); } }
+.slide.active .bt-m2.visible ~ .bt-right .bt-grid > .bt-row:not(.bt-copy) b { animation: btleak 4s linear infinite; animation-delay: calc(var(--r) * .5s - 4s); }
+.slide.active .bt-m2.visible ~ .bt-left .bt-big1 b { animation: btleak 4s linear infinite; }
+.slide.active .bt-m2.visible ~ .bt-right .bt-sweep { opacity: 1; animation: btsweep 4s steps(8, end) infinite; }
+.slide.active .bt-m2.visible ~ .bt-right .bt-rowsel span { opacity: 0; }
+/* Vista general, presentador e impresión: estado final sin animación */
+body.overview .bt *, .speaker .bt * { animation: none !important; transition: none !important; }
+body.overview .bt-rowsel, body.overview .bt-colsel, body.overview .bt-out, body.overview .bt-copy { opacity: 1; }
+body.overview .bt-copy { transform: translateY(378px); }
+@media print {
+  .bt * { animation: none !important; transition: none !important; }
+  .bt-rowsel, .bt-colsel, .bt-out, .bt-copy { opacity: 1; }
+  .bt-copy { transform: translateY(378px); }
+}
+
+/* Tipos de RAM */
+.rt-row { display: grid; grid-template-columns: 720px 1fr; gap: 56px; align-items: center; margin-bottom: 30px; }
+.rt-svg { display: block; width: 720px; height: 160px; }
+.rt-h { font: 600 32px/1.2 var(--f-head); margin: 0 0 8px !important; }
+.rt-d { font-size: 28px; line-height: 1.35; margin: 0 !important; }
+.rt-bars { display: grid; grid-template-columns: 170px 1fr; gap: 8px 16px; align-items: center; margin-top: 14px; }
+.rt-bars p { margin: 0 !important; font-size: 24px; color: var(--muted); }
+.rt-bars .rt-v { font: 700 26px/1 var(--f-mono); color: var(--accent-text); white-space: nowrap; }
+.rt-bar { display: flex; align-items: center; gap: 14px; height: 26px; }
+.rt-bar i { display: block; flex: none; height: 100%; width: var(--w); background: var(--navy); }
+@keyframes rtgrow { from { width: 0; } to { width: var(--w); } }
+.slide.active .rt-bar i { animation: rtgrow 1.4s cubic-bezier(.2, .7, .2, 1) .3s both; }
+@keyframes rtbit { 0%, 25% { fill: #FFFFFF; } 28%, 62% { fill: var(--accent-bright); } 65%, 100% { fill: #FFFFFF; } }
+@keyframes rtecc { 0%, 40% { fill: var(--accent); } 44%, 58% { fill: #F6B48A; } 62%, 100% { fill: var(--accent); } }
+.slide.active .rt-ecc.visible .rt-bit { animation: rtbit 3s linear infinite; }
+.slide.active .rt-ecc.visible .rt-eccchip { animation: rtecc 3s linear infinite; }
+body.overview .rt-row *, .speaker .rt-row * { animation: none !important; }
+@media print { .rt-row * { animation: none !important; } }
+
+/* Qué es una instrucción */
+.in { display: grid; grid-template-columns: 1040px 1fr; gap: 72px; }
+.in-cap { font-size: 26px; color: var(--muted); margin: 0 0 10px !important; }
+.in-code { display: inline-block; font: 500 36px/1 var(--f-mono); background: var(--soft); border-left: 6px solid var(--accent); padding: 18px 24px; margin: 0 0 28px !important; }
+.in-res { font-weight: 700; color: var(--accent-text); margin-left: 20px; }
+.in-list { position: relative; }
+.in-list p { display: grid; grid-template-columns: 44px 380px 1fr; align-items: center; height: 54px; margin: 0 !important; border-bottom: 1px solid var(--line); font-size: 30px; }
+.in-n { font: 700 26px/1 var(--f-mono); color: var(--accent-text); }
+.in-list code { font: 400 24px/1 var(--f-mono); color: var(--muted); }
+.in-frame { position: absolute; top: -8px; bottom: -8px; left: 412px; right: 0; border: 4px solid var(--accent); }
+.in-regs p { display: grid; grid-template-columns: 80px 220px; height: 52px; margin: 0 0 8px !important; }
+.in-regs span { display: flex; align-items: center; justify-content: center; background: var(--navy); color: #FFFFFF; font: 700 28px/1 var(--f-mono); }
+.in-regs .in-v { background: #FFFFFF; color: var(--ink); border: 3px solid var(--navy); border-left: 0; font-size: 32px; }
+
+/* Control, registros y ALU */
+.ex-svg { display: block; width: 1664px; height: 500px; }
+.ex-alu { fill: var(--accent); }
+.ex-ti { transform: translate(1070px, 124px); }
+.ex-va, .ex-vb, .ex-vr { opacity: 0; }
+@keyframes exti { 0%, 4% { transform: translate(180px, 214px); } 17%, 100% { transform: translate(1070px, 124px); } }
+@keyframes exsig { 0%, 20% { opacity: .3; } 22%, 38% { opacity: 1; } 40%, 100% { opacity: .3; } }
+@keyframes exva { 0%, 40% { opacity: 0; transform: translate(740px, 272px); } 41% { opacity: 1; transform: translate(740px, 272px); } 52% { opacity: 1; transform: translate(900px, 272px); } 55%, 100% { opacity: 0; transform: translate(900px, 272px); } }
+@keyframes exvb { 0%, 40% { opacity: 0; transform: translate(740px, 320px); } 41% { opacity: 1; transform: translate(740px, 320px); } 44.5% { transform: translate(820px, 320px); } 48% { transform: translate(820px, 430px); } 52% { opacity: 1; transform: translate(900px, 430px); } 55%, 100% { opacity: 0; transform: translate(900px, 430px); } }
+@keyframes exalu { 0%, 51% { fill: var(--accent); } 53%, 59% { fill: #F29A5E; } 61%, 100% { fill: var(--accent); } }
+@keyframes exvr { 0%, 60% { opacity: 0; transform: translate(1030px, 360px); } 61% { opacity: 1; transform: translate(1030px, 360px); } 62.3% { transform: translate(1080px, 360px); } 65.8% { transform: translate(1080px, 492px); } 73% { transform: translate(800px, 492px); } 76.5% { transform: translate(800px, 368px); } 78% { opacity: 1; transform: translate(740px, 368px); } 80%, 100% { opacity: 0; transform: translate(740px, 368px); } }
+@keyframes exr3 { 0%, 78% { opacity: 0; } 79%, 97% { opacity: 1; } 100% { opacity: 0; } }
+.slide.active .ex-ti { animation: exti 7s ease-in-out infinite; }
+.slide.active .ex-sig { animation: exsig 7s linear infinite; }
+.slide.active .ex-va { animation: exva 7s linear infinite; }
+.slide.active .ex-vb { animation: exvb 7s linear infinite; }
+.slide.active .ex-alu { animation: exalu 7s linear infinite; }
+.slide.active .ex-vr { animation: exvr 7s linear infinite; }
+.slide.active .ex-r3 { animation: exr3 7s linear infinite; }
+.ex-caps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 28px; margin-top: 18px; }
+.ex-cap { font-size: 24px; line-height: 1.3; margin: 0 !important; padding-top: 12px; border-top: 8px solid var(--c); }
+.ex-cap b { display: block; font: 600 28px/1.2 var(--f-head); margin-bottom: 4px; }
+@keyframes excap { 0%, 19.9% { opacity: 1; } 20%, 100% { opacity: .3; } }
+.slide.active .ex-cap { opacity: .3; animation: excap 7s linear infinite; }
+.slide.active .ex-cap:nth-child(2) { animation-delay: 1.4s; }
+.slide.active .ex-cap:nth-child(3) { animation-delay: 2.8s; }
+.slide.active .ex-cap:nth-child(4) { animation-delay: 4.2s; }
+
+/* SIMD */
+.sd-row { margin-bottom: 64px; }
+.sd-h { display: flex; justify-content: space-between; align-items: baseline; width: 1660px; font: 600 32px/1.2 var(--f-head); margin: 0 0 16px !important; }
+.sd-h code { font: 400 24px/1 var(--f-mono); color: var(--muted); margin-left: 16px; }
+.sd-cnt { font: 400 26px/1 var(--f-text); color: var(--muted); }
+.sd-cnt b { font: 700 44px/1 var(--f-mono); color: var(--accent-text); margin-right: 10px; }
+.sd-n1::before, .sd-n2::before { counter-reset: c var(--c); content: counter(c); }
+.sd-n1 { --c: 32; }
+.sd-n2 { --c: 4; }
+.sd-strip { position: relative; display: flex; gap: 4px; width: 1660px; }
+.sd-strip i { display: block; flex: none; width: 48px; height: 48px; }
+.sd-done { position: absolute; left: 0; top: 0; height: 48px; width: 1664px; background: repeating-linear-gradient(90deg, rgba(217, 105, 42, .88) 0 48px, transparent 48px 52px); }
+.sd-cur { position: absolute; top: -8px; left: -8px; height: 64px; border: 4px solid var(--navy); opacity: 0; }
+.sd-c1 { width: 64px; }
+.sd-c2 { width: 428px; }
+@keyframes sdd1 { 0% { width: 0; animation-timing-function: steps(32, end); } 80%, 100% { width: 1664px; } }
+@keyframes sdd2 { 0% { width: 0; animation-timing-function: steps(4, end); } 10%, 100% { width: 1664px; } }
+@keyframes sdc1 { 0% { opacity: 1; transform: translateX(0); animation-timing-function: steps(32, end); } 80% { opacity: 1; transform: translateX(1664px); } 80.1%, 100% { opacity: 0; transform: translateX(0); } }
+@keyframes sdc2 { 0% { opacity: 1; transform: translateX(0); animation-timing-function: steps(4, end); } 10% { opacity: 1; transform: translateX(1664px); } 10.1%, 100% { opacity: 0; transform: translateX(0); } }
+@keyframes sdn1 { 0% { --c: 0; animation-timing-function: steps(32, end); } 80%, 100% { --c: 32; } }
+@keyframes sdn2 { 0% { --c: 0; animation-timing-function: steps(4, end); } 10%, 100% { --c: 4; } }
+.slide.active .sd-d1 { animation: sdd1 10s infinite; }
+.slide.active .sd-d2 { animation: sdd2 10s infinite; }
+.slide.active .sd-c1 { animation: sdc1 10s infinite; }
+.slide.active .sd-c2 { animation: sdc2 10s infinite; }
+.slide.active .sd-n1 { animation: sdn1 10s infinite; }
+.slide.active .sd-n2 { animation: sdn2 10s infinite; }
+
+/* SSE, AVX y NEON */
+.ve-row { margin-bottom: 18px; }
+.ve-h { font-size: 26px; color: var(--muted); margin: 0 0 8px !important; }
+.ve-h b { font: 600 32px/1.2 var(--f-head); color: var(--ink); margin-right: 16px; }
+.ve-lanes { display: flex; align-items: center; gap: 4px; }
+.ve-lanes i { display: block; flex: none; width: 56px; height: 44px; background: var(--blue); }
+.ve-neon .ve-lanes i { background: var(--accent); }
+.ve-lanes span { margin-left: 18px; font: 700 26px/1 var(--f-mono); color: var(--accent-text); white-space: nowrap; }
+.ve-code { font: 500 28px/1 var(--f-mono); background: var(--soft); padding: 2px 8px; }
+@keyframes vepop { from { opacity: 0; transform: scaleY(.2); } to { opacity: 1; transform: none; } }
+.slide.active .ve-lanes i { animation: vepop .3s ease-out both; animation-delay: calc(var(--r) * .5s + var(--i) * 50ms); }
+.slide.active .ve-lanes span { animation: vepop .3s ease-out both; animation-delay: calc(var(--r) * .5s + .9s); }
+
+body.overview .ex-svg *, .speaker .ex-svg *, body.overview .ex-cap, .speaker .ex-cap, body.overview .sd-strip *, .speaker .sd-strip *, body.overview .sd-cnt b, .speaker .sd-cnt b, body.overview .ve-lanes *, .speaker .ve-lanes * { animation: none !important; }
+body.overview .ex-cap, .speaker .ex-cap { opacity: 1; }
+@media print {
+  .ex-svg *, .ex-cap, .sd-strip *, .sd-cnt b, .ve-lanes * { animation: none !important; }
+  .ex-cap { opacity: 1 !important; }
+}
+
+/* Qué instrucciones tiene una CPU */
+.ci-cats p { display: grid; grid-template-columns: 330px 820px 1fr; align-items: center; height: 50px; margin: 0 !important; border-bottom: 1px solid var(--line); font-size: 28px; }
+.ci-cats b { font: 600 30px/1.2 var(--f-head); }
+.ci-cats code { font: 400 24px/1 var(--f-mono); color: var(--accent-text); }
+.ci { margin-top: 34px; }
+.ci-h { font: 600 30px/1.2 var(--f-head); margin: 0 0 12px !important; }
+.ci-h span { font: 400 24px/1 var(--f-text); color: var(--muted); margin-left: 10px; }
+.ci-row { display: grid; grid-template-columns: 330px 1fr; align-items: center; height: 46px; }
+.ci-row p { margin: 0 !important; font-size: 26px; }
+.ci-bar { display: flex; align-items: center; gap: 14px; height: 30px; }
+.ci-bar i { display: block; flex: none; height: 30px; width: calc(var(--n) * 80px); background: var(--accent); }
+.ci-bar span { font-size: 24px; color: var(--muted); white-space: nowrap; }
+.ci-n { font: 700 30px/1 var(--f-mono); color: var(--accent-text); }
+.ci-n::before { counter-reset: c var(--c); content: counter(c); }
+.ci-n { --c: var(--n); }
+@keyframes cigrow { from { width: 0; } }
+@keyframes cicount { from { --c: 0; } to { --c: var(--n); } }
+.slide.active .ci.visible .ci-bar i { animation: cigrow calc(var(--n) * .25s) steps(var(--n), end) .3s both; }
+.slide.active .ci.visible .ci-n { animation: cicount calc(var(--n) * .25s) steps(var(--n), end) .3s both; }
+body.overview .ci *, .speaker .ci * { animation: none !important; }
+@media print { .ci * { animation: none !important; } }
+.in-note { font-size: 24px; line-height: 1.35; color: var(--muted); margin: 18px 0 0 !important; max-width: 520px; }
+.in-note b { color: var(--ink); }
+
+/* Qué es un ciclo */
+.ck { position: relative; }
+.ck-svg { display: block; width: 1664px; height: 200px; overflow: visible; }
+@keyframes ckwave { from { transform: translateX(0); } to { transform: translateX(-160px); } }
+.slide.active .ck-wave { animation: ckwave 1s linear infinite; }
+@keyframes cktick { 0%, 12% { r: 20px; fill: var(--accent-bright); } 25%, 100% { r: 12px; fill: var(--accent); } }
+.slide.active .ck-tick { animation: cktick 1s linear infinite; }
+.ck-cnt { position: absolute; right: 852px; top: 160px; margin: 0 !important; font-size: 26px; color: var(--muted); white-space: nowrap; }
+.ck-n { font: 700 36px/1 var(--f-mono); color: var(--accent-text); margin-left: 6px; }
+.ck-n::before { counter-reset: c var(--c); content: counter(c); }
+.ck-n { --c: 1; }
+@keyframes ckcount { from { --c: 1; } to { --c: 121; } }
+.slide.active .ck-n { animation: ckcount 120s steps(120, end) forwards; }
+.ck-h { font: 600 30px/1.2 var(--f-head); margin: 34px 0 14px !important; }
+.ck-stages { position: relative; display: grid; grid-template-columns: repeat(4, 380px); gap: 48px; }
+.ck-stages p { margin: 0 !important; height: 92px; display: flex; align-items: center; gap: 18px; padding: 0 22px; border-left: 12px solid var(--c); background: var(--soft); font-size: 30px; }
+.ck-stages b { font: 700 36px/1 var(--f-mono); color: var(--ink); }
+.ck-frame { position: absolute; z-index: 1; left: -8px; top: -8px; width: 396px; height: 108px; border: 6px solid var(--accent); }
+@keyframes ckframe { from { transform: translateX(0); } to { transform: translateX(1712px); } }
+.slide.active .ck-frame { animation: ckframe 4s steps(4, end) infinite; }
+body.overview .ck *, .speaker .ck * { animation: none !important; }
+@media print { .ck * { animation: none !important; } }
+
+/* ===== GPU ===== */
+.cg { display: grid; grid-template-columns: 800px 800px; gap: 64px; }
+.cg-h { font: 600 32px/1.2 var(--f-head); margin: 0 0 12px !important; }
+.cg-h span { font: 400 26px/1 var(--f-text); color: var(--muted); margin-left: 12px; }
+.cg-svg { display: block; width: 800px; height: 460px; }
+.cg-key, .lh-key, .gc-key { display: flex; gap: 36px; margin-top: 16px !important; font-size: 24px; color: var(--muted); }
+.cg-key i, .lh-key i, .gc-key i { display: inline-block; width: 26px; height: 26px; margin-right: 10px; vertical-align: -5px; }
+.cg-pop { transform-box: fill-box; transform-origin: center; }
+@keyframes cgpop { from { opacity: 0; transform: scale(.4); } to { opacity: 1; transform: none; } }
+.slide.active .cg-pop { animation: cgpop .35s ease-out both; animation-delay: var(--d); }
+
+.gi { display: grid; grid-template-columns: 940px 660px; gap: 64px; align-items: start; }
+.gi-chip { display: block; width: 940px; height: 560px; }
+.gi-sm { display: block; width: 660px; height: 560px; }
+
+.wp { display: grid; grid-template-columns: 420px 1fr; gap: 64px; align-items: start; }
+.wp-list { position: relative; border: 2px solid var(--line); }
+.wp-list p { position: relative; z-index: 1; height: 62px; display: flex; align-items: center; padding: 0 24px; font-size: 30px; border-bottom: 1px solid var(--line); }
+.wp-list p:last-of-type { border-bottom: 0; }
+.wp-cur { position: absolute; left: 0; right: 0; top: 0; height: 62px; background: var(--accent-soft); border-left: 8px solid var(--accent); }
+@keyframes wpcur { from { transform: translateY(0); } to { transform: translateY(372px); } }
+.slide.active .wp-cur { animation: wpcur 7.2s steps(6, end) infinite; }
+.wp-warp { display: grid; grid-template-columns: repeat(8, 1fr); gap: 10px; }
+.wp-warp i { display: flex; align-items: flex-end; justify-content: flex-end; height: 82px; padding: 6px 8px; background: var(--navy); }
+.wp-warp span { font: 500 20px/1 var(--f-mono); color: #B9C4CE; }
+@keyframes wpflash { 0%, 30% { background: var(--accent); } 45%, 100% { background: var(--navy); } }
+.slide.active .wp-warp i { animation: wpflash 1.2s linear infinite; }
+.wp-code { font: 500 28px/1 var(--f-mono); background: var(--soft); padding: 2px 8px; }
+
+.lh-svg { display: block; width: 1664px; height: 446px; }
+
+.gm-h { font: 600 30px/1.2 var(--f-head); margin: 0 0 10px !important; }
+.gm-row { display: grid; grid-template-columns: 300px 1fr; align-items: center; height: 50px; }
+.gm-row p { margin: 0 !important; font-size: 28px; }
+.gm-bar { display: flex; align-items: center; gap: 16px; }
+.gm-bar i { display: block; flex: none; height: 34px; width: var(--w); background: var(--blue); }
+.gm-bar span { font: 700 26px/1 var(--f-mono); color: var(--accent-text); white-space: nowrap; }
+@keyframes gmgrow { from { width: 0; } }
+.slide.active .gm-bar i { animation: gmgrow 1.2s cubic-bezier(.2, .7, .2, 1) both; animation-delay: var(--d); }
+
+.gc-row { display: grid; grid-template-columns: 400px 1110px 1fr; align-items: center; height: 74px; }
+.gc-row p { margin: 0 !important; font-size: 28px; }
+.gc-track { display: flex; height: 44px; background: var(--soft); }
+.gc-seg { display: block; flex: none; height: 44px; width: var(--w); }
+@keyframes gcgrow { from { width: 0; } }
+.slide.active .gc-seg { animation: gcgrow var(--t) linear both; animation-delay: var(--d); }
+.gc-t { text-align: right; font: 700 30px/1 var(--f-mono) !important; color: var(--accent-text); white-space: nowrap; }
+@keyframes gct { from { opacity: 0; } to { opacity: 1; } }
+.slide.active .gc-t { animation: gct .2s linear both; animation-delay: var(--d); }
+
+.tc { display: grid; grid-template-columns: 700px 1fr; gap: 80px; align-items: start; }
+.tc-left { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
+.tc-h { font: 600 28px/1.2 var(--f-head); margin: 0 0 14px !important; }
+.tc-h span { display: block; font: 400 22px/1.3 var(--f-text); color: var(--muted); margin-top: 4px; }
+.tc-grid { display: grid; grid-template-columns: repeat(4, 74px); gap: 8px; }
+.tc-grid i { display: block; height: 74px; background: var(--soft); border: 2px solid var(--line); }
+@keyframes tcn { 0% { background: var(--soft); } 100% { background: var(--accent); } }
+.slide.active .tc-n i { animation: tcn .01s linear both; animation-delay: calc(.4s + var(--k) * .3s); }
+.slide.active .tc-t i { animation: tcn .01s linear both; animation-delay: .4s; }
+.tc-row { display: grid; grid-template-columns: 280px 1fr; align-items: center; height: 58px; }
+.tc-row p { margin: 0 !important; font-size: 24px; }
+.tc-bar { display: flex; align-items: center; gap: 14px; }
+.tc-bar i { display: block; flex: none; height: 34px; width: var(--w); background: var(--accent); }
+.tc-row:first-of-type .tc-bar i { background: var(--navy); }
+.tc-bar span { font: 700 26px/1 var(--f-mono); color: var(--accent-text); white-space: nowrap; }
+.slide.active .tc-bar i { animation: gmgrow 1.2s cubic-bezier(.2, .7, .2, 1) both; animation-delay: var(--d); }
+
+.smi { position: relative; }
+.smi-m1, .smi-m2, .smi-m3, .smi-m4 { position: absolute; }
+.smi-cmd { font: 600 26px/1 var(--f-mono); margin: 0 0 10px !important; }
+.smi-out { font: 400 22px/1.45 var(--f-mono); background: var(--navy); color: #E6EAEE; padding: 18px 22px; margin: 0 0 24px !important; white-space: pre; }
+.smi-dim { color: #6F8293; }
+.smi-out span[class^="f"] { padding: 2px 0; transition: background .3s ease, color .3s ease; }
+.smi-m1.visible ~ .smi-out .f1, .smi-m2.visible ~ .smi-out .f2, .smi-m3.visible ~ .smi-out .f3, .smi-m4.visible ~ .smi-out .f4 { background: var(--accent); color: #FFFFFF; }
+.smi-list { margin: 0; padding-left: 40px; font-size: 28px; line-height: 1.35; }
+.smi-list li { margin-bottom: 8px; }
+.smi-list li::marker { font-weight: 700; color: var(--accent-text); }
+
+body.overview .cg-pop, body.overview .wp-cur, body.overview .wp-warp i, body.overview .lh-mask, body.overview .gm-bar i, body.overview .gc-seg, body.overview .gc-t, body.overview .tc-grid i, body.overview .tc-bar i,
+.speaker .cg-pop, .speaker .wp-cur, .speaker .wp-warp i, .speaker .lh-mask, .speaker .gm-bar i, .speaker .gc-seg, .speaker .gc-t, .speaker .tc-grid i, .speaker .tc-bar i { animation: none !important; }
+body.overview .lh-mask, .speaker .lh-mask { display: none; }
+body.overview .tc-grid i, .speaker .tc-grid i { background: var(--accent); }
+@media print {
+  .cg-pop, .wp-cur, .wp-warp i, .lh-mask, .gm-bar i, .gc-seg, .gc-t, .tc-grid i, .tc-bar i { animation: none !important; }
+  .lh-mask { display: none; }
+  .tc-grid i { background: var(--accent); }
+}
+
+.tc-cnt { margin: 12px 0 0 !important; font-size: 24px; color: var(--muted); }
+.tc-cnt b { font: 700 36px/1 var(--f-mono); color: var(--accent-text); margin-right: 6px; }
+.tc-k::before { counter-reset: c var(--c); content: counter(c); }
+.tc-k { --c: 64; }
+@keyframes tck { from { --c: 0; } to { --c: 64; } }
+.slide.active .tc-k { animation: tck 4.8s steps(64, end) .4s both; }
+body.overview .tc-k, .speaker .tc-k { animation: none !important; }
+@media print { .tc-k { animation: none !important; } }
+/* Repaso: del disco al núcleo */
+.rp-svg { display: block; width: 1664px; height: 530px; }
+.rp-t { font: 700 32px var(--f-text); fill: var(--accent-text); }
+.rp-b { font: 700 30px var(--f-text); fill: var(--blue); }
+.rp-c { font: 400 22px var(--f-text); fill: var(--muted); }
+.rp-dato { transition: transform 1s ease-in-out; }
+.rp-m2.visible ~ .rp-dato { transform: translateX(286px); transition-duration: 2.0s; }
+.rp-m3.visible ~ .rp-dato { transform: translateX(572px); transition-duration: 1.2s; }
+.rp-m4.visible ~ .rp-dato { transform: translateX(858px); transition-duration: 0.7s; }
+.rp-m5.visible ~ .rp-dato { transform: translateX(1144px); transition-duration: 0.45s; }
+.rp-m6.visible ~ .rp-dato { transform: translateX(1430px); transition-duration: 0.3s; }
+body.overview .rp-dato, .speaker .rp-dato { transition: none; }
+
+/* ===== PCIe desde cero ===== */
+.pa-svg { display: block; width: 1664px; height: 490px; }
+.pa-flow { stroke-dasharray: 12 8; }
+.slide.active .pa-flow { animation: flow 1s linear infinite; }
+.pa-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; margin-top: 18px; }
+.pa-steps p { font-size: 26px; line-height: 1.3; margin: 0 !important; }
+.pa-steps span { display: inline-block; font: 700 26px/1 var(--f-mono); color: var(--accent-text); margin-right: 10px; }
+.pl-svg { display: block; width: 1664px; height: 170px; }
+.pl-der, .pl-izq { stroke-dasharray: 16 10; }
+@keyframes pldash { to { stroke-dashoffset: -52; } }
+.slide.active .pl-der, .slide.active .pl-izq { animation: pldash .8s linear infinite; }
+.pl-h { font: 600 30px/1.2 var(--f-head); margin: 0 0 12px !important; }
+.pl-row { display: grid; grid-template-columns: 330px 1fr 150px 120px; gap: 24px; align-items: center; margin: 14px 0; }
+.pl-row p { margin: 0 !important; font-size: 28px; }
+.pl-row b { font: 700 32px/1 var(--f-mono); color: var(--accent-text); margin-right: 10px; }
+.pl-track { height: var(--h); background: repeating-linear-gradient(180deg, var(--soft) 0 5px, #FFFFFF 5px 7px); outline: 2px solid var(--line); }
+.pl-track i { display: block; height: 100%; width: 0; background: repeating-linear-gradient(180deg, var(--accent) 0 5px, #F6B48A 5px 7px); }
+.pl.visible .pl-track i { width: 100%; transition: width var(--t) linear; }
+.pl-v { font: 700 26px/1 var(--f-mono) !important; color: var(--muted); text-align: right; }
+.pl-time { opacity: 0; font: 700 28px/1 var(--f-mono) !important; color: var(--accent-text); text-align: right; }
+.pl.visible .pl-time { opacity: 1; transition: opacity .2s linear var(--t); }
+.pm { display: grid; grid-template-columns: 460px 1fr; gap: 50px; align-items: center; }
+.pm-list p { font-size: 26px; line-height: 1.3; margin: 0 0 28px !important; }
+.pm-list b { display: block; font: 600 30px/1.2 var(--f-head); margin-bottom: 4px; }
+.pm-svg { display: block; width: 1154px; height: 417px; }
+.pm-v { font-size: 30px; font-weight: 700; fill: var(--accent-text); }
+.pc-svg { display: block; width: 1664px; height: 562px; }
+.pc-flow, .pc-link, .pc-in { stroke-dasharray: 12 8; }
+.slide.active .fragment.visible .pc-flow, .slide.active .fragment.visible .pc-link { animation: flow .9s linear infinite; }
+.slide.active .fragment.visible .pc-in { animation: flow 1.6s linear infinite; }
+body.overview .pa-flow, body.overview .pl-der, body.overview .pl-izq, body.overview .pc-flow, body.overview .pc-link, body.overview .pc-in,
+.speaker .pa-flow, .speaker .pl-der, .speaker .pl-izq, .speaker .pc-flow, .speaker .pc-link, .speaker .pc-in { animation: none !important; }
+@media print {
+  .pa-flow, .pl-der, .pl-izq, .pc-flow, .pc-link, .pc-in { animation: none !important; }
+  .pl-track i { width: 100% !important; }
+  .pl-time { opacity: 1 !important; }
+}
+
+/* El viaje de un dato */
+.pv-svg { display: block; width: 1664px; height: 400px; margin-top: 10px; }
+.pv-steps { margin-top: 8px; }
+@keyframes pv1 { 0% { transform: translate(0px, 0px); opacity: 1; } 15.0% { transform: translate(0px, -180px); opacity: 1; } 22.2% { transform: translate(-83px, -204px); opacity: 1; } 36.6% { transform: translate(-255px, -204px); opacity: 1; } 63.7% { transform: translate(-580px, -220px); opacity: 1; } 76.2% { transform: translate(-730px, -220px); opacity: 1; } 90.5% { transform: translate(-730px, -220px); opacity: 1; } 100% { transform: translate(-730px, -220px); opacity: 0; } }
+.slide.active .pv-m1.visible ~ .pv-t1 { animation: pv1 4.2s linear infinite; }
+@keyframes pv2 { 0% { transform: translate(0px, 0px); opacity: 1; } 10.2% { transform: translate(150px, 0px); opacity: 1; } 32.3% { transform: translate(475px, 16px); opacity: 1; } 44.0% { transform: translate(647px, 16px); opacity: 1; } 51.1% { transform: translate(750px, 0px); opacity: 1; } 76.2% { transform: translate(1120px, 0px); opacity: 1; } 90.5% { transform: translate(1120px, 0px); opacity: 1; } 100% { transform: translate(1120px, 0px); opacity: 0; } }
+.slide.active .pv-m2.visible ~ .pv-t2 { animation: pv2 4.2s linear infinite; }
+@keyframes pv3 { 0% { transform: translate(0px, 0px); opacity: 1; } 19.8% { transform: translate(280px, 0px); opacity: 1; } 28.3% { transform: translate(400px, 0px); opacity: 1; } 41.0% { transform: translate(400px, -180px); opacity: 1; } 44.6% { transform: translate(445px, -204px); opacity: 1; } 67.7% { transform: translate(120px, -220px); opacity: 1; } 78.3% { transform: translate(-30px, -220px); opacity: 1; } 91.3% { transform: translate(-30px, -220px); opacity: 1; } 100% { transform: translate(-30px, -220px); opacity: 0; } }
+.slide.active .pv-m3.visible ~ .pv-t3 { animation: pv3 4.6s linear infinite; }
+.pv-t { opacity: 0; }
+.slide.active .pv-m2.visible ~ .pv-t1, .slide.active .pv-m3.visible ~ .pv-t1, .slide.active .pv-m3.visible ~ .pv-t2 { animation: none; opacity: 0; }
+body.overview .pv-t, .speaker .pv-t { animation: none !important; opacity: 0; }
+@media print { .pv-t { animation: none !important; opacity: 0; } }
+
+/* ¿Qué es el chipset? */
+.cs { display: grid; grid-template-columns: 820px 1fr; gap: 64px; align-items: center; }
+.cs-svg { display: block; width: 820px; height: 560px; }
+.cs-list { margin: 0; padding-left: 40px; font-size: 30px; line-height: 1.35; }
+.cs-list li { margin-bottom: 22px; }
+.cs-list li::marker { font-weight: 700; color: var(--accent-text); }
+.cs-out, .cs-link { stroke-dasharray: 12 8; }
+.slide.active .cs-out { animation: flow 1.4s linear infinite; }
+.slide.active .cs-link { animation: flow .8s linear infinite; }
+body.overview .cs-out, body.overview .cs-link, .speaker .cs-out, .speaker .cs-link { animation: none !important; }
+@media print { .cs-out, .cs-link { animation: none !important; } }
+
+/* La memoria dentro de la GPU */
+.gd-row { display: grid; grid-template-columns: 500px 1fr 310px; gap: 28px; align-items: center; padding: 16px 0; border-bottom: 1px solid var(--line); }
+.gd-row p { margin: 0 !important; font-size: 24px; color: var(--muted); }
+.gd-row p b { display: block; font: 600 30px/1.2 var(--f-head); color: var(--ink); margin-bottom: 2px; }
+.gd-head p { font: 600 22px/1 var(--f-text); color: var(--muted); text-transform: none; }
+.gd-bar { display: flex; align-items: center; gap: 16px; }
+.gd-bar i { display: block; flex: none; height: 30px; width: var(--w); background: var(--blue); }
+.gd-bar span { font: 700 24px/1.2 var(--f-mono); color: var(--ink); white-space: nowrap; }
+.gd-v { font: 700 28px/1.2 var(--f-text) !important; color: var(--accent-text) !important; }
+
+/* Warp desde cero */
+.wp2-svg { display: block; width: 1664px; height: 420px; }
+.wp-px rect { fill: var(--g); transition: fill .4s ease, opacity .2s ease; }
+.wp-m2.visible ~ .wp-w0a rect, .wp-m2.visible ~ .wp-w0b rect { fill: var(--accent); }
+.wp-m2.visible ~ .wp-w1 rect { fill: var(--blue); }
+.wp-m2.visible ~ .wp-w2 rect { fill: var(--slate); }
+.wp-m2.visible ~ .wp-w3 rect { fill: var(--navy); }
+@keyframes wpflash2 { 0%, 30% { opacity: 1; } 31%, 100% { opacity: .35; } }
+.slide.active .wp-m3.visible ~ .wp-w0a rect, .slide.active .wp-m3.visible ~ .wp-w0b rect { animation: wpflash2 1.2s linear infinite; }
+@keyframes wpcur2 { from { transform: translateY(0); } to { transform: translateY(372px); } }
+.slide.active .fragment.visible .wp-cur2 { animation: wpcur2 7.2s steps(6, end) infinite; }
+@keyframes wpA { 0%, 49% { opacity: 1; } 50%, 100% { opacity: .2; } }
+@keyframes wpB { 0%, 49% { opacity: .2; } 50%, 100% { opacity: 1; } }
+.slide.active .wp-m4.visible ~ .wp-w0a rect { animation: wpA 3s steps(1, end) infinite; }
+.slide.active .wp-m4.visible ~ .wp-w0b rect { animation: wpB 3s steps(1, end) infinite; }
+.wp-ra, .wp-rb { opacity: 0; }
+.slide.active .fragment.visible .wp-ra { animation: wpA 3s steps(1, end) infinite; }
+.slide.active .fragment.visible .wp-rb { animation: wpB 3s steps(1, end) infinite; }
+.wp2-steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 28px; margin-top: 20px; }
+.wp2-steps p { font-size: 24px; line-height: 1.3; margin: 0 !important; }
+.wp2-steps b { display: block; font: 600 26px/1.2 var(--f-head); margin-bottom: 4px; }
+.wp2-steps span { display: block; font: 700 24px/1 var(--f-mono); color: var(--accent-text); margin-bottom: 6px; }
+/* De la VRAM a un hilo */
+.md-svg { display: block; width: 1664px; height: 466px; }
+.md-steps { grid-template-columns: repeat(3, 1fr); }
+.md-req, .md-resp { stroke-dasharray: 12 8; }
+.slide.active .fragment.visible .md-req { animation: flow .9s linear infinite; }
+.md-no { fill: var(--accent-text) !important; }
+@keyframes mdflowl { to { stroke-dashoffset: 40; } }
+.slide.active .fragment.visible .md-resp { animation: mdflowl .9s linear infinite; }
+@keyframes mdpaq { 0% { transform: translateX(0); opacity: 1; } 85% { transform: translateX(-960px); opacity: 1; } 100% { transform: translateX(-960px); opacity: 0; } }
+.slide.active .fragment.visible .md-paq { animation: mdpaq 2.4s ease-in-out infinite; }
+.md-bar { transform-box: fill-box; transform-origin: 0 50%; }
+@keyframes mdbar { from { transform: scaleX(0); } }
+.slide.active .fragment.visible .md-bar { animation: mdbar 1.2s ease-out both; }
+body.overview .wp-px rect, body.overview .wp-cur2, body.overview .wp-ra, body.overview .wp-rb, body.overview .md-req, body.overview .md-resp, body.overview .md-paq, body.overview .md-bar,
+.speaker .wp-px rect, .speaker .wp-cur2, .speaker .wp-ra, .speaker .wp-rb, .speaker .md-req, .speaker .md-resp, .speaker .md-paq, .speaker .md-bar { animation: none !important; }
+@media print {
+  .wp-px rect, .wp-cur2, .wp-ra, .wp-rb, .md-req, .md-resp, .md-paq, .md-bar { animation: none !important; }
+  .md-paq { display: none; }
+}
+
+/* Núcleos, hilos y warps */
+.nh-def { display: grid; grid-template-columns: repeat(3, 1fr); gap: 36px; margin: -10px 0 22px; }
+.nh-def p { font-size: 25px; line-height: 1.3; margin: 0 !important; color: var(--muted); }
+.nh-def b { display: block; font: 600 32px/1.2 var(--f-head); color: var(--ink); margin-bottom: 4px; }
+.nh-svg { display: block; width: 1664px; height: 424px; }
+.nh-px rect { fill: var(--g); transition: fill .4s ease; }
+.nh-m3.visible ~ .nh-px rect { fill: var(--wc); }
+@keyframes nhturno { 0%, 24.9% { opacity: 1; } 25%, 100% { opacity: .25; } }
+@keyframes nhcapa { 0%, 24.9% { opacity: 1; } 25%, 100% { opacity: 0; } }
+.nh-turno { opacity: 0; }
+.slide.active .nh-m4.visible ~ .nh-px { animation: nhturno 4.8s steps(1, end) infinite; animation-delay: var(--d); opacity: .25; }
+.slide.active .nh-m4.visible ~ .nh-turno { animation: nhcapa 4.8s steps(1, end) infinite; animation-delay: var(--d); }
+/* Divergencia */
+.dv { display: grid; grid-template-columns: 720px 1fr; gap: 56px; align-items: center; margin-bottom: 26px; }
+.dv-code { font: 500 26px/1.45 var(--f-mono); background: var(--soft); border-left: 6px solid var(--accent); padding: 16px 22px; margin: 0 !important; }
+.dv-txt { font-size: 28px; line-height: 1.35; margin: 0 !important; }
+.dv-svg { display: block; width: 1664px; height: 396px; }
+body.overview .nh-px, body.overview .nh-turno, .speaker .nh-px, .speaker .nh-turno { animation: none !important; }
+@media print { .nh-px, .nh-turno { animation: none !important; } .nh-turno { opacity: 0; } }
+
+/* Núcleos, hilos y warps (diagrama fijo) */
+.nh2-svg { display: block; width: 1664px; height: 540px; }
+
+/* El chip y el trabajo */
+.fl-svg { display: block; width: 1664px; height: 560px; }
+
+.mp-svg { display: block; width: 1664px; height: 494px; }
+/* Lista de URIs */
+.uri { font-family: var(--f-mono); font-size: 24px; word-break: break-all; }
+
+/* ---------- Clase 4: cliente y servidor ---------- */
+.cs-svg { display: block; width: 100%; height: auto; }
+.cs-steps { display: grid; grid-template-columns: repeat(2, 1fr); gap: 48px; margin-top: 26px; }
+.cs-steps p { font-size: 28px; line-height: 1.3; margin: 0 !important; }
+.cs-steps span { display: inline-block; font: 700 28px/1 var(--f-mono); color: var(--accent-text); margin-right: 10px; }
+.http { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: start; }
+.http-h { font: 600 30px/1.2 var(--f-head); margin: 0 0 14px !important; }
+.http .code { font-size: 22px; line-height: 1.5; padding: 20px 24px; }
+.http .code b { color: var(--accent-text); font-weight: 700; }
+.http .code .c { color: #8A9096; }
+.uri { font-family: var(--f-mono); font-size: 26px; word-break: break-all; }
+.uri b { color: var(--accent-text); font-weight: 700; }
+.uri i { font-style: normal; color: var(--blue); font-weight: 700; }
+.formula { font: 600 48px/1.2 var(--f-head); margin: 0 0 40px !important; }
+.formula b { color: var(--accent-text); }
+.formula i { font-style: normal; color: var(--blue); }
+.tbl td.wait { color: var(--accent-text); font-weight: 700; }
+.race-row.lat-race { grid-template-columns: 380px 1fr 190px; }
+.flow-line { stroke-dasharray: 14 10; }
+.slide.active .flow-line { animation: flow 1.2s linear infinite; }
+</style>
+<style id="fuentes">/*@FONTS@*/</style>
+</head>
+<body>
+
+<main class="deck" id="deck">
+
+<!-- ===================== APERTURA ===================== -->
+
+<section class="slide orange" data-title="Portada">
+  <div class="cover-wrap">
+    <div>
+      <p class="cover-kicker">Curso taller</p>
+      <h1 class="cover-title">Ingeniería de datos para la investigación: procesamiento de imágenes satelitales con deep learning</h1>
+      <p class="cover-class">Clase 4<span>Cliente, servidor y datos en la nube</span></p>
+    </div>
+    <div class="cover-meta">
+      <b>Cesar Aybar</b>
+      <span>Viernes 27 de noviembre de 2026</span>
+    </div>
+  </div>
+  <aside class="notes">
+Saludo. Hasta ahora los datos estaban en nuestro disco: el camino iba del disco a la GPU.
+
+Hoy los datos están en otro computador, a miles de kilómetros. Para entender cómo llegan hay una sola idea: el modelo cliente-servidor. Al final vemos karu, un cliente pensado para leer imágenes satelitales desde la nube, y en el notebook lo usamos con Rumi.
+  </aside>
+</section>
+
+<section class="slide orange" data-title="Un eslabón más">
+  <p class="eyebrow">Dónde quedamos</p>
+  <h1 class="st-title">Los datos no están<br>en tu disco</h1>
+  <div class="chain focus">
+    <p class="link on">Servidor</p><p class="arrow">→</p>
+    <p class="link on">Red</p><p class="arrow">→</p>
+    <p class="link">RAM</p><p class="arrow">→</p>
+    <p class="link">CPU</p><p class="arrow">→</p>
+    <p class="link">PCIe</p><p class="arrow">→</p>
+    <p class="link gpu">GPU</p>
+  </div>
+  <p class="st-sub">El mismo camino de las clases 1 y 2, con un eslabón nuevo al principio.</p>
+  <aside class="notes">
+La cadena de siempre, pero el disco se cambió por dos eslabones nuevos: un servidor que guarda el archivo y la red que lo trae.
+
+Pregunta para el público: ¿dónde están las imágenes Sentinel-2 que usan? Casi siempre la respuesta es «en Copernicus, en AWS, en Planetary Computer»: en el computador de otro. Descargarlo todo antes de empezar ya no escala: una sola escena pesa cientos de MB y un dataset, terabytes.
+  </aside>
+</section>
+
+<!-- ===================== CLIENTE Y SERVIDOR ===================== -->
+
+<section class="slide" data-title="Cliente y servidor">
+  <h2 class="title">Dos programas que se hablan</h2>
+  <svg class="cs-svg" viewBox="0 0 1664 430" role="img" aria-label="A la izquierda el cliente, tu programa. A la derecha el servidor, un computador que guarda el archivo. El cliente manda una petición y el servidor devuelve una respuesta con los bytes">
+    <rect x="0" y="110" width="440" height="220" style="fill:var(--navy)"/>
+    <text class="svg-lbl-light" x="220" y="208" text-anchor="middle" style="font-size:42px">Cliente</text>
+    <text x="220" y="252" text-anchor="middle" style="font:400 24px var(--f-text);fill:#B9C4CE">tu programa: Python, GDAL, karu</text>
+    <rect x="1224" y="110" width="440" height="220" style="fill:#FFFFFF;stroke:var(--ink);stroke-width:3"/>
+    <text class="svg-lbl" x="1444" y="208" text-anchor="middle" style="font-size:42px">Servidor</text>
+    <text x="1444" y="252" text-anchor="middle" style="font:400 24px var(--f-text);fill:var(--muted)">un computador que guarda el archivo</text>
+    <text x="832" y="226" text-anchor="middle" style="font:600 24px var(--f-text);fill:var(--muted)">internet</text>
+    <g class="fragment" data-step="1">
+      <path class="flow-line" d="M440 160 H1206" style="fill:none;stroke:var(--accent);stroke-width:8"/>
+      <path d="M1200 146 L1222 160 L1200 174 Z" style="fill:var(--accent)"/>
+      <text class="svg-lbl" x="832" y="132" text-anchor="middle" style="fill:var(--accent-text)">petición: «dame los bytes 1 048 576 a 1 114 111»</text>
+    </g>
+    <g class="fragment" data-step="2">
+      <path class="flow-line" d="M1224 290 H458" style="fill:none;stroke:var(--blue);stroke-width:8"/>
+      <path d="M464 276 L442 290 L464 304 Z" style="fill:var(--blue)"/>
+      <text class="svg-lbl" x="832" y="340" text-anchor="middle" style="fill:var(--blue)">respuesta: «aquí tienes 65 536 bytes»</text>
+    </g>
+  </svg>
+  <div class="cs-steps">
+    <p class="fragment" data-step="1"><span>1</span><b>El cliente pide.</b> Siempre empieza él: dice qué archivo y qué parte quiere.</p>
+    <p class="fragment" data-step="2"><span>2</span><b>El servidor responde.</b> Busca esos bytes en sus discos y los manda de vuelta.</p>
+  </div>
+  <p class="fragment" data-step="3" style="margin-top:30px">El servidor nunca llama primero. <b>Toda lectura remota es una petición y una respuesta.</b></p>
+  <div class="foot"></div>
+  <aside class="notes">
+Tres clics. Es la idea central de la clase; ir despacio.
+
+Clic 1, la petición: el cliente es tu programa (rasterio, GDAL, un DataLoader, karu). Manda un mensaje corto por internet: qué archivo y qué rango de bytes. Es lo mismo que hacíamos en la clase 3 con un archivo local (offset y tamaño), pero ahora la pregunta viaja.
+
+Clic 2, la respuesta: el servidor es un computador de Amazon, Google o Hugging Face con muchos discos. Lee esos bytes de sus discos y los manda de vuelta.
+
+Clic 3: el servidor no sabe nada de ti hasta que preguntas, y responde cada pregunta por separado. No hay «archivo abierto» del otro lado: cada lectura es un viaje de ida y vuelta completo. Todo lo que sigue sale de esta frase.
+
+Ejemplo cotidiano: el navegador es un cliente y la página web está en un servidor. Abrir una página es exactamente esto.
+  </aside>
+</section>
+
+<section class="slide" data-title="Las cuatro palabras">
+  <h2 class="title">Cuatro palabras para el resto de la clase</h2>
+  <div class="term-row fragment"><p class="term">Cliente</p><p class="term-d">El programa que pide los datos.<span>rasterio, GDAL, el navegador, un DataLoader de PyTorch, karu.</span></p></div>
+  <div class="term-row fragment"><p class="term">Servidor</p><p class="term-d">El programa que guarda los datos y los entrega.<span>Amazon S3, Google Cloud Storage, Azure, Hugging Face.</span></p></div>
+  <div class="term-row fragment"><p class="term">Petición</p><p class="term-d">Lo que manda el cliente: qué archivo y qué parte.<span>Unos cientos de bytes de texto.</span></p></div>
+  <div class="term-row fragment"><p class="term">Respuesta</p><p class="term-d">Lo que devuelve el servidor: un código y los bytes.<span>De unos KB a varios GB.</span></p></div>
+  <div class="foot"></div>
+  <aside class="notes">
+Cuatro clics, una fila por clic. Vocabulario para el resto de la clase.
+
+Insistir en que «cliente» y «servidor» son papeles, no máquinas. Tu laptop es cliente cuando lee de S3; el mismo laptop sería servidor si corre un Jupyter al que entra otra persona. Colab es cliente cuando lee de S3.
+
+La petición es chiquita (unos cientos de bytes); la respuesta puede ser enorme. Por eso la petición casi no cuesta enviarla: lo caro es el viaje y la espera.
+  </aside>
+</section>
+
+<section class="slide" data-title="Una petición HTTP por dentro">
+  <h2 class="title">Así se ve una petición de verdad</h2>
+  <p class="lead">Una escena Sentinel-2 pedida a Amazon S3. Es texto, en un idioma llamado HTTP.</p>
+  <div class="http">
+    <div class="fragment" data-step="1">
+      <p class="http-h">Petición del cliente</p>
+<pre class="code"><b>GET</b> /sentinel-s2-l2a-cogs/37/M/BV/2024/10/
+    S2A_37MBV_20241029_0_L2A/TCI.tif HTTP/1.1
+<b>Host:</b> sentinel-cogs.s3.us-west-2.amazonaws.com</pre>
+    </div>
+    <div class="fragment" data-step="2">
+      <p class="http-h">Respuesta del servidor</p>
+<pre class="code">HTTP/1.1 <b>200 OK</b>
+Server: AmazonS3
+<b>Content-Length: 317997662</b>
+Accept-Ranges: bytes
+ETag: "ac2fac63a95fe431f3703bbc2bcc26ca-38"
+Content-Type: image/tiff; profile=cloud-optimized
+
+<span class="c">... y después 318 MB de bytes</span></pre>
+    </div>
+  </div>
+  <p class="fragment" data-step="3" style="margin-top:34px"><b>GET</b> significa «dame». Sin más detalle, el servidor manda <b>el archivo entero: 318 MB</b>.</p>
+  <div class="foot"></div>
+  <aside class="notes">
+Tres clics. Son las cabeceras reales de la escena S2A_37MBV_20241029, pedidas hoy (las recorté un poco).
+
+Clic 1, la petición: la palabra GET («dame»), la ruta del archivo y el servidor (Host). Eso es todo. Se puede hacer desde la terminal: curl -I con la URL.
+
+Clic 2, la respuesta: un código (200 OK = todo bien), el tamaño (Content-Length, 318 MB), Accept-Ranges: bytes (el servidor avisa que acepta pedir pedazos; importante para la siguiente slide) y el ETag, una huella de esta versión del archivo. Si alguien cambia el archivo, el ETag cambia.
+
+Clic 3: un GET a secas trae el archivo completo. Si solo necesito un parche de 256 × 256 píxeles, bajar 318 MB es absurdo.
+
+Otros códigos que van a ver: 404 (no existe), 403 (no tienes permiso), 503 (el servidor está ocupado, vuelve a intentar).
+  </aside>
+</section>
+
+<section class="slide" data-title="Range: pedir un pedazo">
+  <h2 class="title">Pedir solo un pedazo: la cabecera Range</h2>
+  <div class="http">
+    <div class="fragment" data-step="1">
+      <p class="http-h">Petición del cliente</p>
+<pre class="code"><b>GET</b> /sentinel-s2-l2a-cogs/.../TCI.tif HTTP/1.1
+Host: sentinel-cogs.s3.us-west-2.amazonaws.com
+<b>Range: bytes=1048576-1114111</b></pre>
+    </div>
+    <div class="fragment" data-step="2">
+      <p class="http-h">Respuesta del servidor</p>
+<pre class="code">HTTP/1.1 <b>206 Partial Content</b>
+<b>Content-Length: 65536</b>
+Content-Range: bytes 1048576-1114111/317997662
+ETag: "ac2fac63a95fe431f3703bbc2bcc26ca-38"
+
+<span class="c">... y después 64 KB de bytes</span></pre>
+    </div>
+  </div>
+  <p class="fragment" data-step="3" style="margin-top:34px">Es el <b>offset y el tamaño</b> de la clase 3, escritos en una línea de texto.</p>
+  <p class="fragment" data-step="4" style="margin-top:12px">Un COG pone un índice al principio: el cliente lee el índice y después <b>pide solo las teselas que necesita</b>.</p>
+  <div class="foot"></div>
+  <aside class="notes">
+Cuatro clics. También es una respuesta real de hoy.
+
+Clic 1: la misma petición con una línea más: Range: bytes=1048576-1114111. Desde el byte 1 MiB, 65 536 bytes (el último byte va incluido).
+
+Clic 2: el servidor contesta 206 Partial Content («te mando una parte»), 64 KB en vez de 318 MB, y Content-Range repite qué parte es y cuánto mide el archivo completo.
+
+Clic 3: la conexión con la clase 3. Allí leíamos con pread(offset, tamaño) en un archivo local. Aquí es lo mismo, pero el offset viaja escrito en la petición.
+
+Clic 4: así funciona un Cloud Optimized GeoTIFF. Primera petición: los primeros KB, donde está el índice de teselas (en qué byte empieza cada una). Después, una petición Range por cada tesela que toca la ventana. GDAL lo hace solo con /vsicurl/ o /vsis3/.
+  </aside>
+</section>
+
+<!-- ===================== EL COSTO: LA ESPERA ===================== -->
+
+<section class="slide" data-title="Una ida y vuelta">
+  <h2 class="title">Cada petición paga una ida y vuelta</h2>
+  <p class="lead">Cuánto se espera antes de recibir el primer byte de 64 KB.</p>
+  <div class="fragment race">
+    <div class="race-row lat-race"><p>SSD NVMe</p><div class="race-track"><div class="race-fill" style="--t:.01s"></div></div><p class="race-time" style="--t:.01s">~0,1 ms</p></div>
+    <div class="race-row lat-race"><p>Disco duro</p><div class="race-track"><div class="race-fill" style="--t:.4s"></div></div><p class="race-time" style="--t:.4s">~10 ms</p></div>
+    <div class="race-row lat-race"><p>Nube, misma región</p><div class="race-track"><div class="race-fill hot" style="--t:1.2s"></div></div><p class="race-time" style="--t:1.2s">~30 ms</p></div>
+    <div class="race-row lat-race"><p>Chachapoyas a Oregón</p><div class="race-track"><div class="race-fill hot" style="--t:6s"></div></div><p class="race-time" style="--t:6s">~150 ms</p></div>
+  </div>
+  <p class="fragment" style="margin-top:40px">Esa espera se llama <b>latencia</b>. Un servidor lejano es <b>1 500 veces más lento</b> en responder que tu SSD.</p>
+  <p class="fragment" style="margin-top:12px">Ni la luz baja de ~70 ms: son 7 200 km de ida y otros tantos de vuelta.</p>
+  <div class="foot"></div>
+  <aside class="notes">
+Tres clics. En la carrera, el tiempo va 40 veces más lento.
+
+Clic 1, la carrera: cuánto tarda en llegar el primer byte. NVMe ~0,1 ms; disco duro ~10 ms (el brazo tiene que moverse); un servidor en la misma región que tu máquina (Colab contra S3 en Estados Unidos) ~20–50 ms; desde Chachapoyas hasta el bucket de Sentinel-2 en Oregón (us-west-2), ~150 ms o más.
+
+Clic 2: esa espera es la latencia. Lo importante: se paga en cada petición, aunque pidas 1 byte.
+
+Clic 3, por qué no baja: Chachapoyas–Oregón son ~7 200 km en línea recta. La luz en la fibra va a ~200 000 km/s: 36 ms de ida y 36 de vuelta en el mejor caso imposible. Los cables reales pasan por Lima, Miami y más, y cada router suma. Ninguna mejora de software le gana a la física: la única salida es hacer menos idas y vueltas.
+
+Si hay tiempo, medirlo en vivo:
+curl -s -o /dev/null -H 'Range: bytes=0-65535' -w '%{time_starttransfer}\n' URL
+  </aside>
+</section>
+
+<section class="slide" data-title="Latencia y ancho de banda">
+  <h2 class="title">El tiempo de una petición tiene dos partes</h2>
+  <p class="formula">tiempo = <b>latencia</b> + tamaño ÷ <i>ancho de banda</i></p>
+  <table class="tbl fragment">
+    <tr><th>Pedir</th><th class="num">Latencia</th><th class="num">Transferencia</th><th class="num">Total</th><th class="num">Esperando</th></tr>
+    <tr><td>64 KB, una tesela</td><td class="num">150 ms</td><td class="num">5 ms</td><td class="num">155 ms</td><td class="num wait">97 %</td></tr>
+    <tr><td>1 MB</td><td class="num">150 ms</td><td class="num">80 ms</td><td class="num">230 ms</td><td class="num wait">65 %</td></tr>
+    <tr><td>100 MB</td><td class="num">150 ms</td><td class="num">8 s</td><td class="num">8,2 s</td><td class="num">2 %</td></tr>
+  </table>
+  <p class="small" style="margin-top:14px">Con una conexión de 100 Mb/s (12,5 MB/s) y 150 ms de latencia.</p>
+  <p class="fragment" style="margin-top:30px">Con pedazos chicos, <b>casi todo el tiempo es espera</b>. 100 teselas de a una: <b>15 segundos</b> sin hacer nada.</p>
+  <div class="foot"></div>
+  <aside class="notes">
+Dos clics.
+
+La fórmula: primero esperas la latencia (el viaje de la pregunta y el primer byte de la respuesta) y después los bytes llegan al ritmo del ancho de banda (la velocidad de tu conexión).
+
+Clic 1, la tabla, con 100 Mb/s y 150 ms:
+- 64 KB: 150 ms esperando y 5 ms recibiendo. El 97 % del tiempo es espera.
+- 1 MB: mitad y mitad, más o menos.
+- 100 MB: la latencia ya no importa; manda el ancho de banda.
+
+Clic 2: en deep learning leemos muchos parches chicos. Si los pido de a uno, 100 teselas × 155 ms = 15,5 s, y la red está casi vacía todo ese tiempo. La GPU, esperando. Es el mismo problema de «muchos archivos chicos» de la clase 1, ahora con la red.
+
+Ojo: «Mb» (megabits) no es «MB» (megabytes): 100 Mb/s son 12,5 MB/s.
+  </aside>
+</section>
+
+<!-- ===================== LA NUBE ===================== -->
+
+<section class="slide" data-title="S3: buckets y objetos">
+  <h2 class="title">S3: un servidor gigante de archivos</h2>
+  <p class="uri" style="margin:0 0 34px">s3://<b>sentinel-cogs</b>/<i>sentinel-s2-l2a-cogs/37/M/BV/2024/10/S2A_37MBV_20241029_0_L2A/TCI.tif</i></p>
+  <div class="term-row fragment"><p class="term" style="color:var(--accent-text)">Bucket</p><p class="term-d">El depósito. Tiene un dueño, una región y permisos.<span>sentinel-cogs vive en Oregón (us-west-2) y es público.</span></p></div>
+  <div class="term-row fragment"><p class="term" style="color:var(--blue)">Key</p><p class="term-d">El nombre del objeto dentro del bucket.<span>Las «/» son letras del nombre: no hay carpetas de verdad.</span></p></div>
+  <div class="term-row fragment"><p class="term">Objeto</p><p class="term-d">Los bytes. Se leen por pedazos, pero se escriben enteros.<span>No se puede cambiar un byte: se sube el objeto completo otra vez.</span></p></div>
+  <div class="foot"></div>
+  <aside class="notes">
+Tres clics. S3 es el servicio de Amazon; Google (Cloud Storage), Microsoft (Azure Blob) y Hugging Face funcionan igual.
+
+Arriba, la dirección de la escena: s3:// + bucket + key.
+
+Clic 1, el bucket: el depósito, con dueño, región física (aquí Oregón) y permisos. Este es público: cualquiera puede leer sin cuenta.
+
+Clic 2, la key: parece una ruta de carpetas, pero es un solo nombre largo. No hay carpetas: «listar una carpeta» es pedir los nombres que empiezan con cierto texto. Por eso renombrar una «carpeta» con un millón de objetos significa copiar un millón de objetos.
+
+Clic 3, el objeto: se lee por rangos (lo que vimos con Range), pero no se edita: para cambiarlo se sube entero otra vez, y su ETag cambia. A cambio, el servidor guarda petabytes y atiende miles de clientes a la vez.
+
+Una carpeta compartida (NFS, Google Drive montado) intenta parecer un disco; el almacenamiento de objetos no lo intenta: es cliente-servidor sin disfraz.
+  </aside>
+</section>
+
+<section class="slide" data-title="Todos hablan HTTP">
+  <h2 class="title">Cada nube tiene su dirección, pero todas hablan HTTP</h2>
+  <table class="tbl">
+    <tr><th>Servicio</th><th>Dirección corta</th><th>Lo que viaja</th></tr>
+    <tr class="fragment" data-step="1"><td class="strong">Amazon S3</td><td class="mono">s3://bucket/key</td><td>GET con Range, firmado</td></tr>
+    <tr class="fragment" data-step="1"><td class="strong">Google Cloud Storage</td><td class="mono">gs://bucket/key</td><td>GET con Range, firmado</td></tr>
+    <tr class="fragment" data-step="1"><td class="strong">Azure Blob Storage</td><td class="mono">az://contenedor/blob</td><td>GET con Range, firmado</td></tr>
+    <tr class="fragment" data-step="1"><td class="strong">Hugging Face</td><td class="mono">hf://datasets/org/repo/archivo</td><td>GET con Range</td></tr>
+    <tr class="fragment" data-step="1"><td class="strong">Source Cooperative</td><td class="mono">source://cuenta/producto/key</td><td>GET con Range</td></tr>
+    <tr class="fragment" data-step="1"><td class="strong">Cualquier servidor web</td><td class="mono">https://…/scene.tif</td><td>GET con Range</td></tr>
+  </table>
+  <p class="fragment" data-step="2" style="margin-top:36px">Cambia la dirección y quién te da permiso. <b>La conversación es siempre la misma.</b></p>
+  <div class="foot"></div>
+  <aside class="notes">
+Dos clics.
+
+Clic 1: los servicios que van a encontrar con datos satelitales. Cada uno tiene su forma corta de escribir la dirección, pero por debajo el cliente siempre manda un GET con Range por HTTPS.
+
+«Firmado» quiere decir que la petición lleva una firma hecha con tus credenciales (tu clave de AWS, por ejemplo), para que el servidor sepa quién eres. Con un bucket público no hace falta.
+
+En GDAL son /vsis3/, /vsigs/, /vsiaz/ y /vsicurl/. En Python, fsspec y obstore hacen lo mismo.
+
+Clic 2: aprender el modelo cliente-servidor una vez sirve para todas las nubes.
+  </aside>
+</section>
+
+<!-- ===================== UN BUEN CLIENTE ===================== -->
+
+<section class="slide" data-title="De a uno o todo junto">
+  <h2 class="title">Un buen cliente pide todo a la vez</h2>
+  <svg class="cs-svg" viewBox="0 0 1664 460" role="img" aria-label="Arriba, cuatro lecturas de a una: cada una espera su ida y vuelta, en total cuatro. Abajo, las cuatro lecturas pedidas a la vez: llegan en una sola ida y vuelta">
+    <text class="svg-lbl" x="0" y="40" style="font-size:30px">De a una</text>
+    <g><rect x="0" y="62" width="380" height="72" style="fill:var(--soft);stroke:var(--line);stroke-width:2"/><text x="160" y="108" text-anchor="middle" style="font:400 22px var(--f-text);fill:var(--muted)">esperando</text><rect x="326" y="62" width="54" height="72" style="fill:var(--accent)"/><text class="svg-lbl-light" x="353" y="108" text-anchor="middle">A</text></g>
+    <g><rect x="392" y="62" width="380" height="72" style="fill:var(--soft);stroke:var(--line);stroke-width:2"/><text x="552" y="108" text-anchor="middle" style="font:400 22px var(--f-text);fill:var(--muted)">esperando</text><rect x="718" y="62" width="54" height="72" style="fill:var(--accent)"/><text class="svg-lbl-light" x="745" y="108" text-anchor="middle">B</text></g>
+    <g><rect x="784" y="62" width="380" height="72" style="fill:var(--soft);stroke:var(--line);stroke-width:2"/><text x="944" y="108" text-anchor="middle" style="font:400 22px var(--f-text);fill:var(--muted)">esperando</text><rect x="1110" y="62" width="54" height="72" style="fill:var(--accent)"/><text class="svg-lbl-light" x="1137" y="108" text-anchor="middle">C</text></g>
+    <g><rect x="1176" y="62" width="380" height="72" style="fill:var(--soft);stroke:var(--line);stroke-width:2"/><text x="1336" y="108" text-anchor="middle" style="font:400 22px var(--f-text);fill:var(--muted)">esperando</text><rect x="1502" y="62" width="54" height="72" style="fill:var(--accent)"/><text class="svg-lbl-light" x="1529" y="108" text-anchor="middle">D</text></g>
+    <text class="svg-lbl" x="1556" y="174" text-anchor="end" style="fill:var(--accent-text)">4 idas y vueltas</text>
+    <g class="fragment" data-step="1">
+      <text class="svg-lbl" x="0" y="252" style="font-size:30px">Todas a la vez</text>
+      <rect x="0" y="274" width="380" height="132" style="fill:var(--soft);stroke:var(--line);stroke-width:2"/>
+      <text x="150" y="346" text-anchor="middle" style="font:400 22px var(--f-text);fill:var(--muted)">esperando</text>
+      <rect x="326" y="274" width="54" height="30" style="fill:var(--blue)"/><rect x="326" y="308" width="54" height="30" style="fill:var(--blue)"/><rect x="326" y="342" width="54" height="30" style="fill:var(--blue)"/><rect x="326" y="376" width="54" height="30" style="fill:var(--blue)"/>
+      <text x="398" y="296" style="font:700 20px var(--f-mono);fill:var(--blue)">A</text><text x="398" y="330" style="font:700 20px var(--f-mono);fill:var(--blue)">B</text><text x="398" y="364" style="font:700 20px var(--f-mono);fill:var(--blue)">C</text><text x="398" y="398" style="font:700 20px var(--f-mono);fill:var(--blue)">D</text>
+      <text class="svg-lbl" x="440" y="350" style="fill:var(--blue)">1 ida y vuelta</text>
+    </g>
+    <path d="M0 440 H1556" style="fill:none;stroke:var(--ink);stroke-width:2"/><path d="M1548 432 L1564 440 L1548 448 Z" style="fill:var(--ink)"/><text x="1580" y="448" style="font:400 22px var(--f-text);fill:var(--muted)">tiempo</text>
+  </svg>
+  <p class="fragment" data-step="2" style="margin-top:20px">El servidor atiende miles de peticiones a la vez. <b>Pide todo lo que ya sabes que vas a leer</b>: 100 teselas en ~0,6&nbsp;s en vez de 15&nbsp;s.</p>
+  <div class="foot"></div>
+  <aside class="notes">
+Dos clics. Esta es la idea que hace rápida a la nube.
+
+Arriba: el cliente pregunta por A, espera la respuesta, recién pregunta por B, y así. Cuatro latencias seguidas. La red está vacía casi todo el tiempo.
+
+Clic 1: las cuatro preguntas salen juntas. El servidor no es un disco con un brazo: son miles de discos y máquinas, y contestan en paralelo. Las cuatro respuestas llegan en el tiempo de una sola ida y vuelta.
+
+Clic 2: con 100 teselas de 64 KB: de a una, 100 × 155 ms ≈ 15 s. Todas a la vez, 6,4 MB a 12,5 MB/s ≈ 0,5 s más una latencia: ~0,6 s. Más de veinte veces más rápido, con la misma red.
+
+Por eso en el DataLoader de la clase 2 subir num_workers ayuda tanto cuando los datos están en la nube: cada worker es una pregunta más en vuelo.
+  </aside>
+</section>
+
+<section class="slide" data-title="Juntar pedazos cercanos">
+  <h2 class="title">Y si dos pedazos están cerca, se piden juntos</h2>
+  <svg class="cs-svg" viewBox="0 0 1664 380" role="img" aria-label="Un archivo con tres pedazos pedidos: A y B están separados por un hueco chico y se piden en una sola petición; C está lejos y va en otra petición">
+    <text class="svg-lbl" x="0" y="34">el archivo</text>
+    <rect x="0" y="54" width="1664" height="80" style="fill:var(--soft);stroke:var(--line);stroke-width:2"/>
+    <rect x="220" y="54" width="130" height="80" style="fill:var(--accent)"/><text class="svg-lbl-light" x="285" y="104" text-anchor="middle">A</text>
+    <rect x="430" y="54" width="130" height="80" style="fill:var(--accent)"/><text class="svg-lbl-light" x="495" y="104" text-anchor="middle">B</text>
+    <rect x="1300" y="54" width="130" height="80" style="fill:var(--accent)"/><text class="svg-lbl-light" x="1365" y="104" text-anchor="middle">C</text>
+    <text x="390" y="166" text-anchor="middle" style="font:400 22px var(--f-text);fill:var(--muted)">hueco de 512 KB</text>
+    <text x="930" y="166" text-anchor="middle" style="font:400 22px var(--f-text);fill:var(--muted)">hueco de 50 MB</text>
+    <g class="fragment" data-step="1">
+      <rect x="220" y="210" width="340" height="70" style="fill:var(--blue)"/><text class="svg-lbl-light" x="390" y="254" text-anchor="middle">petición 1: A + hueco + B</text>
+      <text class="svg-lbl" x="390" y="330" text-anchor="middle" style="font-size:24px">se bota el hueco</text>
+    </g>
+    <g class="fragment" data-step="2">
+      <rect x="1300" y="210" width="130" height="70" style="fill:var(--blue)"/><text class="svg-lbl-light" x="1365" y="254" text-anchor="middle">C</text><text class="svg-lbl" x="1365" y="330" text-anchor="middle" style="font-size:24px">petición 2: C</text>
+    </g>
+  </svg>
+  <p class="fragment" data-step="3" style="margin-top:20px">Bajar 512 KB de más cuesta ~40 ms. <b>Una petición más cuesta 150 ms.</b> Conviene leer de más.</p>
+  <div class="foot"></div>
+  <aside class="notes">
+Tres clics.
+
+Tres pedazos pedidos en un archivo: A y B separados por 512 KB, C lejos.
+
+Clic 1: A y B se piden en una sola petición que incluye el hueco. Al llegar, el cliente se queda con A y B y bota el hueco.
+
+Clic 2: C va aparte, porque bajar 50 MB de hueco costaría segundos.
+
+Clic 3, la cuenta: a 12,5 MB/s, 512 KB de más son ~40 ms. Una petición extra son ~150 ms de latencia. Leer de más gana. El límite depende de la red; karu, por defecto, junta pedazos si el hueco es de hasta 1 MiB.
+
+Esto se llama coalescing (juntar lecturas). GDAL también lo hace en una sola lectura de varias teselas.
+  </aside>
+</section>
+
+<section class="slide" data-title="karu">
+  <h2 class="title">karu: un cliente para leer pedazos de la nube</h2>
+  <div class="term-row fragment"><p class="term">Qué es</p><p class="term-d">Una biblioteca en C++ que lee rangos de bytes de cualquier lado.<span>Disco local, HTTPS, S3, GCS, Azure, Hugging Face y Source Cooperative.</span></p></div>
+  <div class="term-row fragment"><p class="term">Todo junto</p><p class="term-d">Recibe la lista de pedazos y los pide a la vez.<span>Hasta 64 peticiones en vuelo; cada pedazo llega apenas está listo.</span></p></div>
+  <div class="term-row fragment"><p class="term">Junta</p><p class="term-d">Une pedazos cercanos en una sola petición.<span>Si el hueco es de hasta 1 MiB y no baja más de 16 veces lo pedido.</span></p></div>
+  <div class="term-row fragment"><p class="term">No se rinde</p><p class="term-d">Reintenta cuando falla la red y fija la versión con el ETag.<span>Si el archivo cambia a mitad de lectura, avisa en vez de mezclar versiones.</span></p></div>
+  <div class="foot"></div>
+  <aside class="notes">
+Cuatro clics. karu es «lejos» en quechua. Lo hicimos en Asterisk Labs para leer datasets de entrenamiento desde la nube.
+
+Clic 1: una biblioteca en C++. Le das una dirección (s3://, hf://, https://, o una ruta local) y un rango de bytes, y te devuelve esos bytes. El mismo código sirve para todas las nubes de la slide anterior.
+
+Clic 2: lo de «todas a la vez». Le pasas todos los pedazos que vas a leer (por ejemplo, las teselas de un batch) y los manda juntos, hasta 64 en vuelo con 4 hilos. Te devuelve cada uno apenas llega, para empezar a descomprimir mientras llegan los demás.
+
+Clic 3: lo de «juntar pedazos cercanos», con dos reglas: el hueco no puede pasar de 1 MiB, y la petición no puede traer más de 16 veces lo que pediste.
+
+Clic 4: un entrenamiento hace millones de peticiones durante días; alguna va a fallar. karu reintenta, y usa el ETag (con la cabecera If-Match) para que, si alguien reemplaza el archivo, la lectura falle en vez de mezclar bytes de dos versiones.
+
+Para Python no se usa directo: lo usa Rumi por dentro, que es lo que vemos en el notebook.
+  </aside>
+</section>
+
+<section class="slide" data-title="Local frente a nube">
+  <h2 class="title">Local frente a nube</h2>
+  <table class="tbl">
+    <tr><th></th><th>Disco local</th><th>Nube</th></tr>
+    <tr class="fragment" data-step="1"><td class="strong">Primer byte</td><td>~0,1 ms</td><td class="hl">30–150 ms</td></tr>
+    <tr class="fragment" data-step="1"><td class="strong">Ancho de banda</td><td>~7 GB/s</td><td>lo que dé tu conexión</td></tr>
+    <tr class="fragment" data-step="2"><td class="strong">Lecturas a la vez</td><td>ayuda poco</td><td class="hl">ayuda muchísimo</td></tr>
+    <tr class="fragment" data-step="2"><td class="strong">Capacidad</td><td>la de tu disco</td><td>sin límite práctico</td></tr>
+    <tr class="fragment" data-step="2"><td class="strong">Compartir</td><td>copiar a cada máquina</td><td>una dirección para todos</td></tr>
+  </table>
+  <ul class="bul fragment" data-step="3" style="margin-top:36px">
+    <li><b>Pocas peticiones grandes</b> mejor que muchas chicas.</li>
+    <li><b>Muchas peticiones a la vez</b> mejor que de a una.</li>
+    <li>Si vas a leer lo mismo en cada época, <b>bájalo una vez</b>.</li>
+  </ul>
+  <div class="foot"></div>
+  <aside class="notes">
+Tres clics. Resumen para llevarse.
+
+Clic 1: la nube pierde en latencia por mil veces o más, y el ancho de banda depende de tu conexión (en Colab, cientos de MB/s; en casa, quizá 10 MB/s).
+
+Clic 2: pero gana en lo demás. Pedir en paralelo funciona porque del otro lado hay miles de máquinas; en un disco local, en cambio, ya estás cerca del techo. No se llena, y una dirección sirve para todo el equipo sin copiar terabytes.
+
+Clic 3, tres reglas:
+- Pocas peticiones grandes: por eso importa cómo está organizado el archivo (la clase 5 trata de formatos).
+- Muchas a la vez: workers, lotes, karu.
+- Si entrenas 50 épocas sobre el mismo dataset, bajarlo una vez (o cachearlo) es casi siempre lo correcto. Leer de la nube sirve cuando el dataset no cabe o cuando solo lees una parte.
+  </aside>
+</section>
+
+<section class="slide orange" data-title="Al notebook">
+  <p class="eyebrow">Ahora en el notebook</p>
+  <h1 class="st-title">Rumi lee con karu</h1>
+  <p class="st-sub">Convertimos una escena de GeoTIFF a Rumi y medimos cuánto tarda leer cada uno, en local y desde la nube.</p>
+  <aside class="notes">
+Paso al notebook. Rumi es un formato de archivo para entrenar modelos (lo vemos a fondo en la clase 5). Para leer desde la nube usa karu por dentro: todo lo de hoy (Range, peticiones a la vez, juntar pedazos) pasa sin que lo escribamos.
+
+En el notebook:
+1. Bajamos la escena Sentinel-2 de hoy.
+2. La convertimos a Rumi.
+3. Medimos: leer la escena completa y leer ventanas, con GDAL y con Rumi.
+
+Abrir preguntas antes de pasar.
+  </aside>
+</section>
+
+
+</main>
+
+<div class="progress" id="progress"></div>
+<div class="tools" id="tools" aria-label="Lápiz">
+  <button type="button" class="sw" data-color="auto" title="Color automático" style="background:linear-gradient(135deg,#1A1A1A 50%,#F5F3EE 50%)"></button>
+  <button type="button" class="sw" data-color="naranja" title="Naranja" style="background:#D9692A"></button>
+  <button type="button" class="sw" data-color="azul" title="Azul" style="background:#2D6A9F"></button>
+  <button type="button" class="sw" data-color="blanco" title="Blanco" style="background:#F5F3EE"></button>
+  <button type="button" class="tb" data-act="width" title="Grosor (W)">Grosor</button>
+  <button type="button" class="tb" data-act="undo" title="Deshacer (Z)">Deshacer</button>
+  <button type="button" class="tb" data-act="clear" title="Borrar (C)">Borrar</button>
+</div>
+<nav class="nav" aria-label="Navegación">
+  <button type="button" data-act="prev" title="Anterior">←</button>
+  <button type="button" data-act="next" title="Siguiente">→</button>
+  <button type="button" data-act="overview" title="Ver todas (O)">O</button>
+  <button type="button" data-act="notes" title="Notas (S)">S</button>
+  <button type="button" data-act="full" title="Pantalla completa (F)">F</button>
+  <button type="button" data-act="help" title="Teclas (?)">?</button>
+</nav>
+<div class="blackout"></div>
+<div class="help" id="help">
+  <div class="help-box">
+    <h2>Teclas</h2>
+    <table>
+      <tr><td>→ Espacio</td><td>Siguiente</td></tr>
+      <tr><td>←</td><td>Anterior</td></tr>
+      <tr><td>S</td><td>Notas del orador</td></tr>
+      <tr><td>O</td><td>Ver todas las slides</td></tr>
+      <tr><td>F</td><td>Pantalla completa</td></tr>
+      <tr><td>B</td><td>Pantalla en negro</td></tr>
+      <tr><td>D</td><td>Lápiz (Z deshace, C borra)</td></tr>
+      <tr><td>1 5 Enter</td><td>Ir a la slide 15</td></tr>
+    </table>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+  const deck = document.getElementById('deck');
+  const bar = document.getElementById('progress');
+  const tools = document.getElementById('tools');
+  const body = document.body;
+  const slides = Array.from(deck.querySelectorAll(':scope > section.slide'));
+
+  const frames = slides.map((s, i) => {
+    const f = document.createElement('div');
+    f.className = 'frame';
+    s.before(f);
+    f.appendChild(s);
+    const pg = s.querySelector(':scope > .foot');
+    if (pg) pg.textContent = i + 1;
+    f.addEventListener('click', () => { if (body.classList.contains('overview')) { go(i, 0); overview(false); } });
+    return f;
+  });
+
+  const steps = slides.map(s => {
+    const fr = Array.from(s.querySelectorAll('.fragment'));
+    fr.forEach((f, k) => { if (!f.dataset.step) f.dataset.step = k + 1; });
+    return Array.from(new Set(fr.map(f => +f.dataset.step))).sort((a, b) => a - b);
+  });
+
+  let cur = 0, step = 0;
+
+  function render() {
+    slides.forEach((s, i) => {
+      const on = i === cur;
+      s.classList.toggle('active', on);
+      frames[i].classList.toggle('current', on);
+      s.setAttribute('aria-hidden', on ? 'false' : 'true');
+    });
+    const lim = step ? steps[cur][step - 1] : 0;
+    slides[cur].querySelectorAll('.fragment').forEach(f => f.classList.toggle('visible', +f.dataset.step <= lim));
+    bar.style.width = ((cur + 1) / slides.length * 100) + '%';
+    const h = '#' + (cur + 1);
+    if (location.hash !== h) { try { history.replaceState(null, '', h); } catch (e) { location.replace(h); } }
+    syncPen();
+    updateNotes();
+  }
+  function go(i, s) {
+    cur = Math.max(0, Math.min(slides.length - 1, i));
+    step = s === 'all' ? steps[cur].length : 0;
+    render();
+    if (body.classList.contains('overview')) frames[cur].scrollIntoView({ block: 'nearest' });
+  }
+  function next() { if (step < steps[cur].length) { step++; render(); } else if (cur < slides.length - 1) go(cur + 1, 0); }
+  function prev() { if (step > 0) { step--; render(); } else if (cur > 0) go(cur - 1, 'all'); }
+
+  function fit() {
+    const k = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+    document.documentElement.style.setProperty('--scale', k);
+  }
+  function overview(on) {
+    const v = on === undefined ? !body.classList.contains('overview') : on;
+    body.classList.toggle('overview', v);
+    syncPen();
+    if (v) frames[cur].scrollIntoView({ block: 'center' });
+  }
+  function fullscreen() {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
+  }
+  function black() { body.classList.toggle('black'); }
+  function help(on) { body.classList.toggle('show-help', on === undefined ? !body.classList.contains('show-help') : on); }
+
+  // Lápiz
+  const COLORS = { naranja: '#D9692A', azul: '#2D6A9F', blanco: '#F5F3EE', tinta: '#1A1A1A' };
+  const WIDTHS = [4, 7, 14];
+  let penOn = false, penColor = 'auto', penWidth = 1;
+  const boards = new Map();
+  function pt(c, e) { const r = c.getBoundingClientRect(); return [(e.clientX - r.left) * 1920 / r.width, (e.clientY - r.top) * 1080 / r.height]; }
+  function paint(ctx, st) { ctx.strokeStyle = ctx.fillStyle = st.color; ctx.lineWidth = st.width; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; }
+  function dot(ctx, st, p) { paint(ctx, st); ctx.beginPath(); ctx.arc(p[0], p[1], st.width / 2, 0, Math.PI * 2); ctx.fill(); }
+  function seg(ctx, st, a, b) { paint(ctx, st); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); }
+  function redraw(b) { b.ctx.clearRect(0, 0, 1920, 1080); b.strokes.forEach(st => { dot(b.ctx, st, st.pts[0]); for (let k = 1; k < st.pts.length; k++) seg(b.ctx, st, st.pts[k - 1], st.pts[k]); }); }
+  function colorFor(s) { if (penColor !== 'auto') return COLORS[penColor]; return s.matches('.orange') ? COLORS.tinta : COLORS.naranja; }
+  function board(s) {
+    let b = boards.get(s);
+    if (b) return b;
+    const c = document.createElement('canvas');
+    c.className = 'ink'; c.width = 1920; c.height = 1080;
+    s.insertBefore(c, s.querySelector(':scope > .notes'));
+    b = { c, ctx: c.getContext('2d'), strokes: [], cleared: null, live: null };
+    c.addEventListener('pointerdown', e => {
+      if (!body.classList.contains('pen') || e.button > 0) return;
+      e.preventDefault(); c.setPointerCapture(e.pointerId);
+      const p = pt(c, e);
+      b.live = { color: colorFor(s), width: WIDTHS[penWidth], pts: [p] };
+      b.strokes.push(b.live); b.cleared = null; dot(b.ctx, b.live, p);
+    });
+    c.addEventListener('pointermove', e => {
+      if (!b.live) return;
+      const p = pt(c, e), pts = b.live.pts, q = pts[pts.length - 1];
+      if (Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) < 1.5) return;
+      pts.push(p); seg(b.ctx, b.live, q, p);
+    });
+    const end = () => { if (b.live) { b.live = null; updateNotes(); } };
+    c.addEventListener('pointerup', end); c.addEventListener('pointercancel', end);
+    boards.set(s, b);
+    return b;
+  }
+  function syncPen() {
+    const on = !body.classList.contains('overview') && penOn;
+    body.classList.toggle('pen', on);
+    if (on) board(slides[cur]);
+    tools.querySelectorAll('.sw').forEach(x => x.classList.toggle('on', x.dataset.color === penColor));
+  }
+  function togglePen(v) { penOn = v === undefined ? !penOn : v; syncPen(); }
+  function undo() { const b = boards.get(slides[cur]); if (!b) return; if (b.strokes.length) b.strokes.pop(); else if (b.cleared) { b.strokes = b.cleared; b.cleared = null; } redraw(b); updateNotes(); }
+  function clearInk() { const b = boards.get(slides[cur]); if (!b || !b.strokes.length) return; b.cleared = b.strokes; b.strokes = []; redraw(b); updateNotes(); }
+  function nextWidth() { penWidth = (penWidth + 1) % WIDTHS.length; }
+  tools.querySelectorAll('.sw').forEach(x => x.addEventListener('click', e => { e.stopPropagation(); penColor = x.dataset.color; syncPen(); x.blur(); }));
+
+  // Notas del orador
+  let nw = null, t0 = Date.now(), timer = 0;
+  function openNotes() {
+    if (nw && !nw.closed) { nw.focus(); return; }
+    nw = window.open('', 'notas-orador', 'width=1120,height=780');
+    if (!nw) { alert('El navegador bloqueó la ventana de notas. Permite ventanas emergentes para este archivo y pulsa S otra vez.'); return; }
+    const styles = Array.from(document.querySelectorAll('style')).map(s => s.outerHTML).join('');
+    nw.document.open();
+    nw.document.write('<!doctype html><html lang="es" class="speaker-root"><head><meta charset="utf-8"><title>Notas · ' + document.title + '</title>' + styles + '</head><body class="speaker">' +
+      '<div class="sp-top"><span id="sp-count"></span><span class="sp-title" id="sp-title"></span>' +
+      '<span class="sp-clock"><span class="sp-time" id="sp-time">00:00</span><button type="button" id="sp-reset">Reiniciar</button><span class="sp-now" id="sp-now"></span></span></div>' +
+      '<div class="sp-grid"><div><p class="sp-label">AHORA</p><div class="sp-view" id="sp-cur"></div><p class="sp-steps" id="sp-steps"></p></div>' +
+      '<div><p class="sp-label">SIGUIENTE</p><div class="sp-view sp-small" id="sp-next"></div></div></div>' +
+      '<div class="sp-notes" id="sp-notes"></div></body></html>');
+    nw.document.close();
+    nw.document.addEventListener('keydown', onKey);
+    nw.document.getElementById('sp-reset').addEventListener('click', () => { t0 = Date.now(); tick(); });
+    t0 = Date.now(); clearInterval(timer); timer = setInterval(tick, 1000); tick(); updateNotes();
+  }
+  function tick() {
+    if (!nw || nw.closed) { clearInterval(timer); return; }
+    const sec = Math.floor((Date.now() - t0) / 1000);
+    nw.document.getElementById('sp-time').textContent = String(Math.floor(sec / 60)).padStart(2, '0') + ':' + String(sec % 60).padStart(2, '0');
+    const d = new Date();
+    nw.document.getElementById('sp-now').textContent = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  }
+  function preview(slide, allSteps) {
+    const c = nw.document.importNode(slide, true);
+    c.classList.add('active');
+    if (allSteps) c.querySelectorAll('.fragment').forEach(f => f.classList.add('visible'));
+    const oc = slide.querySelector('canvas.ink'), cc = c.querySelector('canvas.ink');
+    if (oc && cc) cc.getContext('2d').drawImage(oc, 0, 0);
+    return c;
+  }
+  function updateNotes() {
+    if (!nw || nw.closed) return;
+    const d = nw.document, s = slides[cur];
+    d.getElementById('sp-count').textContent = (cur + 1) + ' / ' + slides.length;
+    d.getElementById('sp-title').textContent = s.dataset.title || '';
+    d.getElementById('sp-cur').replaceChildren(preview(s, false));
+    const left = steps[cur].length - step;
+    d.getElementById('sp-steps').textContent = left > 0 ? 'Quedan ' + left + (left === 1 ? ' clic' : ' clics') + ' en esta slide' : '';
+    const nx = slides[cur + 1];
+    d.getElementById('sp-next').replaceChildren(nx ? preview(nx, true) : d.createTextNode(''));
+    const n = s.querySelector('.notes');
+    d.getElementById('sp-notes').textContent = n ? n.textContent.trim() : '';
+  }
+
+  // Teclado
+  let digits = '', dt = 0;
+  function onKey(e) {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const k = e.key;
+    if (/^[0-9]$/.test(k)) { digits += k; clearTimeout(dt); dt = setTimeout(() => { digits = ''; }, 2000); return; }
+    if (k === 'Enter' && digits) { go(parseInt(digits, 10) - 1, 0); digits = ''; overview(false); e.preventDefault(); return; }
+    if (body.classList.contains('show-help') && (k === 'Escape' || k === '?')) { help(false); e.preventDefault(); return; }
+    if (body.classList.contains('overview')) {
+      if (k === 'ArrowRight' || k === 'ArrowDown') go(cur + 1, 0);
+      else if (k === 'ArrowLeft' || k === 'ArrowUp') go(cur - 1, 0);
+      else if (k === 'Enter' || k === 'Escape' || k === 'o' || k === 'O' || k === ' ') overview(false);
+      else return;
+      e.preventDefault(); return;
+    }
+    switch (k) {
+      case 'ArrowRight': case 'ArrowDown': case 'PageDown': case ' ': case 'Enter': case 'n': case 'N': next(); break;
+      case 'ArrowLeft': case 'ArrowUp': case 'PageUp': case 'Backspace': case 'p': case 'P': prev(); break;
+      case 'Home': go(0, 0); break;
+      case 'End': go(slides.length - 1, 0); break;
+      case 'f': case 'F': fullscreen(); break;
+      case 'o': case 'O': overview(); break;
+      case 's': case 'S': openNotes(); break;
+      case 'b': case 'B': case '.': black(); break;
+      case 'd': case 'D': togglePen(); break;
+      case 'z': case 'Z': undo(); break;
+      case 'c': case 'C': clearInk(); break;
+      case 'w': case 'W': nextWidth(); break;
+      case 'Escape': if (penOn) togglePen(false); else return; break;
+      case '?': case 'h': case 'H': help(); break;
+      default: return;
+    }
+    e.preventDefault();
+  }
+  document.addEventListener('keydown', onKey);
+
+  const actions = { prev, next, overview: () => overview(), notes: openNotes, full: fullscreen, help: () => help(), width: nextWidth, undo, clear: clearInk };
+  document.querySelectorAll('.nav button, .tools .tb').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); actions[b.dataset.act](); b.blur(); }));
+  document.getElementById('help').addEventListener('click', () => help(false));
+  let mt = 0;
+  document.addEventListener('mousemove', () => { body.classList.add('mouse'); clearTimeout(mt); mt = setTimeout(() => body.classList.remove('mouse'), 2000); });
+
+  let tx = null;
+  document.addEventListener('touchstart', e => { tx = e.touches[0].clientX; }, { passive: true });
+  document.addEventListener('touchend', e => {
+    if (tx === null || body.classList.contains('overview') || body.classList.contains('pen')) { tx = null; return; }
+    const dx = e.changedTouches[0].clientX - tx;
+    if (Math.abs(dx) > 50) { if (dx < 0) next(); else prev(); }
+    tx = null;
+  });
+
+  function fromHash() { const n = parseInt(location.hash.slice(1), 10); if (!isNaN(n) && n - 1 !== cur) go(n - 1, 0); }
+  window.addEventListener('hashchange', fromHash);
+  window.addEventListener('resize', fit);
+  window.addEventListener('beforeunload', () => { if (nw && !nw.closed) nw.close(); });
+
+  fit();
+  const n0 = parseInt(location.hash.slice(1), 10);
+  go(isNaN(n0) ? 0 : n0 - 1, 0);
+})();
+</script>
+</body>
+</html>

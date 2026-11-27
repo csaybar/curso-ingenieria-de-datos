@@ -10,6 +10,7 @@ En línea: https://csaybar.github.io/curso-ingenieria-de-datos/
 |---|---|---|---|
 | 1 | Miércoles 18 de noviembre de 2026 | La arquitectura de cómputo: disco, RAM y CPU | [slides](clase-01/slides.html) · [PDF](clase-01/slides.pdf) · [laboratorio en Colab](https://colab.research.google.com/github/csaybar/curso-ingenieria-de-datos/blob/main/clase-01/laboratorio-disco-ram-cpu.ipynb) |
 | 2 | Viernes 20 de noviembre de 2026 | PCIe, VRAM y la GPU | [slides](clase-02/slides.html) · [PDF](clase-02/slides.pdf) |
+| 4 | Viernes 27 de noviembre de 2026 | Cliente, servidor y datos en la nube | [slides](clase-04/slides.html) · [PDF](clase-04/slides.pdf) |
 
 ## Ver las slides
 
@@ -40,6 +41,7 @@ Las slides se editan en `fuentes/clase-0X.src.html`: cada slide es un `<section 
 python fuentes/build.py
 node fuentes/pdf.js clase-01/slides.html clase-01/slides.pdf
 node fuentes/pdf.js clase-02/slides.html clase-02/slides.pdf
+node fuentes/pdf.js clase-04/slides.html clase-04/slides.pdf
 ```
 
 El notebook del laboratorio se genera con `python fuentes/laboratorio.py`.
