@@ -11,10 +11,11 @@ En línea: https://csaybar.github.io/curso-ingenieria-de-datos/
 | 1 | Miércoles 18 de noviembre de 2026 | La arquitectura de cómputo: disco, RAM y CPU | [slides](clase-01/slides.html) · [PDF](clase-01/slides.pdf) · [laboratorio en Colab](https://colab.research.google.com/github/csaybar/curso-ingenieria-de-datos/blob/main/clase-01/laboratorio-disco-ram-cpu.ipynb) |
 | 2 | Viernes 20 de noviembre de 2026 | PCIe, VRAM y la GPU | [slides](clase-02/slides.html) · [PDF](clase-02/slides.pdf) |
 | 4 | Viernes 27 de noviembre de 2026 | Cliente, servidor y datos en la nube | [slides](clase-04/slides.html) · [PDF](clase-04/slides.pdf) · [laboratorio en Colab](https://colab.research.google.com/github/csaybar/curso-ingenieria-de-datos/blob/main/clase-04/laboratorio-rumi-stateless.ipynb) |
+| 5 | Jueves 3 de diciembre de 2026 | Formatos geoespaciales para machine learning | GeoZL: [slides](clase-05/slides-geozl/index.html) · [PDF](clase-05/slides-geozl.pdf) · TACO y Rumi: [slides](clase-05/slides-taco/index.html) · [PDF](clase-05/slides-taco.pdf) · [laboratorio en Colab](https://colab.research.google.com/github/csaybar/curso-ingenieria-de-datos/blob/main/clase-05/laboratorio-taco.ipynb) |
 
 ## Ver las slides
 
-Cada `slides.html` es un solo archivo que funciona sin internet. GitHub muestra el código, no la presentación: descárgalo (botón *Download raw file*) y ábrelo en Chrome, Edge o Firefox. Si solo quieres leerlas, abre el PDF.
+Cada `slides.html` es un solo archivo que funciona sin internet. GitHub muestra el código, no la presentación: descárgalo (botón *Download raw file*) y ábrelo en Chrome, Edge o Firefox. Si solo quieres leerlas, abre el PDF. Las slides de la clase 5 son carpetas con imágenes y animaciones: ábrelas en línea o descarga el repositorio completo.
 
 | Tecla | Qué hace |
 |---|---|
