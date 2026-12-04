@@ -12,6 +12,7 @@ En línea: https://csaybar.github.io/curso-ingenieria-de-datos/
 | 2 | Viernes 20 de noviembre de 2026 | PCIe, VRAM y la GPU | [slides](clase-02/slides.html) · [PDF](clase-02/slides.pdf) |
 | 4 | Viernes 27 de noviembre de 2026 | Cliente, servidor y datos en la nube | [slides](clase-04/slides.html) · [PDF](clase-04/slides.pdf) · [laboratorio en Colab](https://colab.research.google.com/github/csaybar/curso-ingenieria-de-datos/blob/main/clase-04/laboratorio-rumi-stateless.ipynb) |
 | 5 | Jueves 3 de diciembre de 2026 | Formatos geoespaciales para machine learning | GeoZL: [slides](clase-05/slides-geozl/index.html) · [PDF](clase-05/slides-geozl.pdf) · TACO y Rumi: [slides](clase-05/slides-taco/index.html) · [PDF](clase-05/slides-taco.pdf) · [laboratorio en Colab](https://colab.research.google.com/github/csaybar/curso-ingenieria-de-datos/blob/4e979d8550608a0147d9d1e3f844f1ad65a13b95/clase-05/laboratorio-taco.ipynb) |
+| 6 | Viernes 4 de diciembre de 2026 | Entrena un modelo con tu propio dataset | Autoencoder de DEM con PyTorch Lightning: [laboratorio en Colab](https://colab.research.google.com/github/csaybar/curso-ingenieria-de-datos/blob/434b26ba82f49e0646610f63e91c3ea1cc6c4761/clase-06/laboratorio-dem-autoencoder.ipynb). Antes de clase, crea una cuenta gratis en [wandb.ai](https://wandb.ai/) y ten a mano tu API key |
 
 ## Ver las slides
 
