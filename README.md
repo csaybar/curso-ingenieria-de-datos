@@ -14,6 +14,10 @@ En línea: https://csaybar.github.io/curso-ingenieria-de-datos/
 | 5 | Jueves 3 de diciembre de 2026 | Formatos geoespaciales para machine learning | GeoZL: [slides](clase-05/slides-geozl/index.html) · [PDF](clase-05/slides-geozl.pdf) · TACO y Rumi: [slides](clase-05/slides-taco/index.html) · [PDF](clase-05/slides-taco.pdf) · [laboratorio en Colab](https://colab.research.google.com/github/csaybar/curso-ingenieria-de-datos/blob/4e979d8550608a0147d9d1e3f844f1ad65a13b95/clase-05/laboratorio-taco.ipynb) |
 | 6 | Viernes 4 de diciembre de 2026 | Entrena un modelo con tu propio dataset | Autoencoder de DEM con PyTorch Lightning: [laboratorio en Colab](https://colab.research.google.com/github/csaybar/curso-ingenieria-de-datos/blob/434b26ba82f49e0646610f63e91c3ea1cc6c4761/clase-06/laboratorio-dem-autoencoder.ipynb). Antes de clase, crea una cuenta gratis en [wandb.ai](https://wandb.ai/) y ten a mano tu API key |
 
+## Videos
+
+Las clases están grabadas en [esta carpeta de Google Drive](https://drive.google.com/drive/folders/1BQBzRtLpf8Qqp2JQwqPLg9UIYa3yecwX).
+
 ## Ver las slides
 
 Cada `slides.html` es un solo archivo que funciona sin internet. GitHub muestra el código, no la presentación: descárgalo (botón *Download raw file*) y ábrelo en Chrome, Edge o Firefox. Si solo quieres leerlas, abre el PDF. Las slides de la clase 5 son carpetas con imágenes y animaciones: ábrelas en línea o descarga el repositorio completo.
